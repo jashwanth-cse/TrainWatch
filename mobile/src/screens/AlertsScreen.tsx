@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import {
   View,
   Text,
@@ -14,7 +14,7 @@ import {
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { colors, radius, spacing } from '../theme/tokens';
 import {
   watchService,
@@ -22,6 +22,7 @@ import {
   WatchCondition,
 } from '../services/watchService';
 import { fetchLiveAvailability } from '../services/trainService';
+import { getStationName } from '../services/stationService';
 import {
   ArrowLeft,
   Bell,
@@ -39,11 +40,16 @@ import {
 
 export const AlertsScreen: React.FC = () => {
   const router = useRouter();
+  const params = useLocalSearchParams<{ highlightWatchId?: string; highlightAt?: string }>();
   const insets = useSafeAreaInsets();
+  const flatListRef = useRef<FlatList<WatchRecord>>(null);
 
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [watches, setWatches] = useState<WatchRecord[]>([]);
+  const [highlightedWatchId, setHighlightedWatchId] = useState<string | null>(
+    params.highlightWatchId ? String(params.highlightWatchId) : null
+  );
 
   // Live status checks per watch_id
   const [checkingLiveIds, setCheckingLiveIds] = useState<Record<string, boolean>>({});
@@ -84,6 +90,42 @@ export const AlertsScreen: React.FC = () => {
       isMounted = false;
     };
   }, []);
+
+  useEffect(() => {
+    const targetId = params.highlightWatchId ? String(params.highlightWatchId).trim() : '';
+    if (!targetId) return;
+    let isMounted = true;
+    queueMicrotask(() => {
+      if (isMounted) setHighlightedWatchId(targetId);
+    });
+    watchService
+      .listWatches()
+      .then((data) => {
+        if (isMounted) setWatches(data);
+      })
+      .catch(() => {});
+    const timer = setTimeout(() => {
+      setHighlightedWatchId((current) => (current === targetId ? null : current));
+    }, 8000);
+    return () => {
+      isMounted = false;
+      clearTimeout(timer);
+    };
+  }, [params.highlightWatchId, params.highlightAt]);
+
+  useEffect(() => {
+    if (loading || !highlightedWatchId || watches.length === 0) return;
+    const idx = watches.findIndex((w) => w.watch_id === highlightedWatchId);
+    if (idx < 0) return;
+    const scrollTimer = setTimeout(() => {
+      flatListRef.current?.scrollToIndex({
+        index: idx,
+        animated: true,
+        viewPosition: 0.2,
+      });
+    }, 150);
+    return () => clearTimeout(scrollTimer);
+  }, [loading, highlightedWatchId, watches]);
 
   const handleToggleStatus = async (watch: WatchRecord) => {
     const newStatus = watch.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
@@ -198,7 +240,7 @@ export const AlertsScreen: React.FC = () => {
 
   const formatConditionDescription = (condition: WatchRecord['condition']) => {
     if (condition.kind === 'seats_below') {
-      return `Alert when AVL < ${condition.maximum_position || 10} seats, and again as seats decrease`;
+      return `Alert when AVL < ${condition.maximum_position || 10} (early reminder ~5 seats prior), plus updates as seats drop`;
     }
     return 'Legacy alert (AVL seat alerts only)';
   };
@@ -228,8 +270,24 @@ export const AlertsScreen: React.FC = () => {
         : 'EXPIRED'
       : item.status;
 
+    const isHighlighted = item.watch_id === highlightedWatchId;
+
     return (
-      <View style={[styles.alertCard, isExpired && styles.alertCardExpired]}>
+      <View
+        style={[
+          styles.alertCard,
+          isExpired && styles.alertCardExpired,
+          isHighlighted && styles.alertCardHighlighted,
+        ]}
+      >
+        {/* Highlighted From Notification Pill */}
+        {isHighlighted ? (
+          <View style={styles.highlightedBanner}>
+            <Bell size={12} color="#FFFFFF" strokeWidth={2.5} style={{ marginRight: 5 }} />
+            <Text style={styles.highlightedBannerText}>Alert Triggered</Text>
+          </View>
+        ) : null}
+
         {/* Card Header Row */}
         <View style={styles.cardHeader}>
           <View style={[styles.trainPill, isExpired && styles.trainPillExpired]}>
@@ -239,8 +297,12 @@ export const AlertsScreen: React.FC = () => {
               strokeWidth={2.4}
               style={{ marginRight: 5 }}
             />
-            <Text style={[styles.trainPillText, isExpired && styles.textMutedExpired]}>
+            <Text
+              style={[styles.trainPillText, isExpired && styles.textMutedExpired]}
+              numberOfLines={1}
+            >
               {item.query.train_number}
+              {item.query.train_name ? ` • ${item.query.train_name}` : ''}
             </Text>
           </View>
           <View
@@ -277,7 +339,9 @@ export const AlertsScreen: React.FC = () => {
             <Text style={[styles.stationText, isExpired && styles.textMutedExpired]}>
               {item.query.source}
             </Text>
-            <Text style={styles.stationLabel}>SOURCE</Text>
+            <Text style={styles.stationLabel} numberOfLines={1}>
+              {item.query.source_name || getStationName(item.query.source) || 'SOURCE'}
+            </Text>
           </View>
           <View style={styles.routeArrowCol}>
             <ArrowRight size={16} color={colors.textMuted} strokeWidth={2.4} />
@@ -286,7 +350,9 @@ export const AlertsScreen: React.FC = () => {
             <Text style={[styles.stationText, isExpired && styles.textMutedExpired]}>
               {item.query.destination}
             </Text>
-            <Text style={styles.stationLabel}>DESTINATION</Text>
+            <Text style={[styles.stationLabel, { textAlign: 'right' }]} numberOfLines={1}>
+              {item.query.destination_name || getStationName(item.query.destination) || 'DESTINATION'}
+            </Text>
           </View>
         </View>
 
@@ -482,9 +548,19 @@ export const AlertsScreen: React.FC = () => {
         </View>
       ) : (
         <FlatList
+          ref={flatListRef}
           data={watches}
+          extraData={highlightedWatchId}
           keyExtractor={(item) => item.watch_id}
           renderItem={renderItem}
+          onScrollToIndexFailed={(info) => {
+            setTimeout(() => {
+              flatListRef.current?.scrollToOffset({
+                offset: Math.max(0, info.averageItemLength * info.index),
+                animated: true,
+              });
+            }, 120);
+          }}
           contentContainerStyle={[
             styles.listContent,
             { paddingBottom: Math.max(insets.bottom, 24) },
@@ -712,6 +788,8 @@ const styles = StyleSheet.create({
   trainPill: {
     flexDirection: 'row',
     alignItems: 'center',
+    flexShrink: 1,
+    marginRight: 8,
     backgroundColor: colors.primaryLight,
     paddingHorizontal: 8,
     paddingVertical: 3,
@@ -835,6 +913,33 @@ const styles = StyleSheet.create({
     color: colors.textPrimary,
     flex: 1,
     lineHeight: 16,
+  },
+  alertCardHighlighted: {
+    borderColor: colors.primary,
+    borderWidth: 2,
+    backgroundColor: '#EFF6FF',
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 4,
+  },
+  highlightedBanner: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: colors.primary,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    borderRadius: radius.full,
+    marginBottom: 8,
+  },
+  highlightedBannerText: {
+    fontSize: 10,
+    fontWeight: '800',
+    color: '#FFFFFF',
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   lastAvlSubtext: {
     fontSize: 11,

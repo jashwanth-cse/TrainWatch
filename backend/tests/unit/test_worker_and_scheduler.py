@@ -697,8 +697,11 @@ async def test_worker_evaluates_condition_and_saves_outbox_idempotently() -> Non
     expected_key = f"alert:w1:{now.isoformat()}:AVAILABLE:9"
     item = await outbox.get_by_key(expected_key)
     assert item is not None
-    assert "Low Seat Alert: Train 12661" in item.title
-    assert "9 AVL" in item.body
+    assert "Train 12661 • 15 Dec" in item.title
+    assert "AVL 9" in item.body
+    assert "Route: MS -> TEN" in item.body
+    assert item.data["screen"] == "/alerts"
+    assert item.data["watch_id"] == "w1"
 
     # Calling save_notification with the same idempotency key again returns False (idempotent)
     second_save = await outbox.save_notification(item)
@@ -1044,6 +1047,8 @@ async def test_dry_run_avl_150_to_below_10_rapid_decrease_and_departure_dissolve
 
     steps = [
         (datetime(2026, 11, 10, 10, 0, tzinfo=UTC), AvailabilityStatus.AVAILABLE, "AVL 120", False),
+        (datetime(2026, 11, 15, 10, 0, tzinfo=UTC), AvailabilityStatus.AVAILABLE, "AVL 15", True),
+        (datetime(2026, 11, 16, 10, 0, tzinfo=UTC), AvailabilityStatus.AVAILABLE, "AVL 12", False),
         (datetime(2026, 11, 20, 10, 0, tzinfo=UTC), AvailabilityStatus.AVAILABLE, "AVL 9", True),
         (datetime(2026, 11, 20, 10, 15, tzinfo=UTC), AvailabilityStatus.AVAILABLE, "AVL 9", False),
         (datetime(2026, 11, 25, 10, 0, tzinfo=UTC), AvailabilityStatus.AVAILABLE, "AVL 6", True),
@@ -1064,7 +1069,7 @@ async def test_dry_run_avl_150_to_below_10_rapid_decrease_and_departure_dissolve
         assert res.status == "success"
         assert res.alert_triggered is expect_alert
 
-    assert len(outbox.items) == 4  # AVL 9, AVL 6, AVL 4, SOLD_OUT->RAC 2 (RAC 8 suppressed)
+    assert len(outbox.items) == 5  # AVL 15 (early), AVL 9, AVL 6, AVL 4, SOLD_OUT->RAC 2
 
     # At 20:01 IST (14:31 UTC on same day), watch automatically dissolves before polling!
     after_dep_utc = datetime(2026, 11, 26, 14, 31, tzinfo=UTC)
@@ -1078,3 +1083,71 @@ async def test_dry_run_avl_150_to_below_10_rapid_decrease_and_departure_dissolve
     assert final_watch.expired_reason == "train_departed"
     final_job = await job_repo.get(job_id="j_dry")
     assert final_job is not None and final_job.status is JobStatus.COMPLETED
+
+
+@pytest.mark.anyio
+async def test_dry_run_avl_50_early_warning_at_55_and_subsequent_decreases() -> None:
+    """Verify threshold=50: early reminder at <=55, crossing below 50, and every drop after."""
+    created = datetime(2026, 11, 20, 10, 0, tzinfo=UTC)
+    job_repo, watch_repo = InMemoryJobRepository(), InMemoryWatchRepository()
+    obs_repo, outbox = InMemoryObservationRepository(), InMemoryNotificationOutbox()
+    watch = Watch(
+        watch_id="w_50",
+        owner_id="u1",
+        query=TrainQuery(
+            train_number="12662",
+            source="MS",
+            destination="RJPM",
+            journey_date=date(2026, 12, 10),
+            travel_class="SL",
+            train_name="POTHIGAI EXP",
+            source_name="Chennai Egmore",
+            destination_name="Rajapalayam",
+        ),
+        condition=AlertCondition(AlertKind.SEATS_BELOW, maximum_position=50),
+        status=WatchStatus.ACTIVE,
+        created_at=created,
+        updated_at=created,
+        last_avl_count=80,
+    )
+    await watch_repo.save(watch)
+    await job_repo.save(
+        JobRecord(
+            job_id="j_50",
+            watch_id="w_50",
+            owner_id="u1",
+            due_at=created,
+            status=JobStatus.PENDING,
+            created_at=created,
+            updated_at=created,
+        )
+    )
+    provider = FakeAvailabilityProvider()
+    worker = WorkerService(
+        job_repository=job_repo,
+        watch_repository=watch_repo,
+        availability_provider=provider,
+        observation_repository=obs_repo,
+        notification_outbox=outbox,
+    )
+
+    events: list[tuple[datetime, str, bool]] = [
+        (datetime(2026, 11, 21, 10, 0, tzinfo=UTC), "AVL 60", False),
+        (datetime(2026, 11, 22, 10, 0, tzinfo=UTC), "AVL 55", True),  # early reminder <=55
+        (datetime(2026, 11, 22, 10, 5, tzinfo=UTC), "AVL 52", False),  # inside [50, 55]
+        (datetime(2026, 11, 23, 10, 0, tzinfo=UTC), "AVL 48", True),  # crossed <50
+        (datetime(2026, 11, 23, 10, 5, tzinfo=UTC), "AVL 43", True),  # decreasing
+        (datetime(2026, 11, 23, 10, 10, tzinfo=UTC), "AVL 38", True),  # decreasing again
+    ]
+    for tick, raw, expect_alert in events:
+        provider.observation = AvailabilityObservation.success(
+            AvailabilitySnapshot(AvailabilityStatus.AVAILABLE, raw, tick, None)
+        )
+        res = await worker.process_job(job_id="j_50", now=tick)
+        assert res.alert_triggered is expect_alert
+
+    assert len(outbox.items) == 4
+    titles = [item.title for item in outbox.items.values()]
+    bodies = [item.body for item in outbox.items.values()]
+    assert all("POTHIGAI EXP (12662)" in t and "10 Dec" in t for t in titles)
+    assert all("Route: MS (Chennai Egmore) -> RJPM (Rajapalayam)" in b for b in bodies)

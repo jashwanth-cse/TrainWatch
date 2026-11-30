@@ -164,11 +164,21 @@ class FirestoreWatchDispatcher:
                         threshold=watch.condition.maximum_position,
                         evaluation=eval_result,
                         snapshot=snap,
+                        train_name=watch.query.train_name,
+                        source=watch.query.source,
+                        destination=watch.query.destination,
+                        source_name=watch.query.source_name,
+                        destination_name=watch.query.destination_name,
+                        quota=watch.query.quota,
                     )
                     outbox_data: dict[str, str] = {
                         "type": "alert_triggered",
+                        "screen": "/alerts",
                         "watch_id": watch.watch_id,
                         "train_number": watch.query.train_number,
+                        "train_name": watch.query.train_name or "",
+                        "source": watch.query.source,
+                        "destination": watch.query.destination,
                         "journey_date": str(watch.query.journey_date),
                         "travel_class": watch.query.travel_class,
                         "status": status_val,
@@ -222,7 +232,7 @@ class FirestoreWatchDispatcher:
             await cursor_ref.set(
                 {"createdAt": last_doc.to_dict()["createdAt"], "path": last_doc.reference.path}
             )
-        if not docs:
+        if len(docs) < limit:
             await cursor_ref.set({})
 
         if self._notification_dispatcher is not None:
@@ -300,7 +310,7 @@ def create_app(
 
     application = FastAPI(
         title="TrainWatch API",
-        version="2.3.0",
+        version="2.4.0",
         docs_url=None,
         redoc_url=None,
         openapi_url=None,

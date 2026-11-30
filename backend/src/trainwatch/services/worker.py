@@ -176,6 +176,12 @@ class WorkerService:
                 threshold=watch.condition.maximum_position,
                 evaluation=eval_result,
                 snapshot=snap,
+                train_name=watch.query.train_name,
+                source=watch.query.source,
+                destination=watch.query.destination,
+                source_name=watch.query.source_name,
+                destination_name=watch.query.destination_name,
+                quota=watch.query.quota,
             )
             seat_key = eval_result.current_avl if eval_result.current_avl is not None else 0
             idempotency_key = f"alert:{watch.watch_id}:{transition_id}:{status_value}:{seat_key}"
@@ -187,7 +193,13 @@ class WorkerService:
                 body=body,
                 created_at=now,
                 data={
+                    "type": "alert_triggered",
+                    "screen": "/alerts",
+                    "watch_id": watch.watch_id,
                     "train_number": watch.query.train_number,
+                    "train_name": watch.query.train_name or "",
+                    "source": watch.query.source,
+                    "destination": watch.query.destination,
                     "journey_date": str(watch.query.journey_date),
                     "travel_class": watch.query.travel_class,
                     "status": status_value,

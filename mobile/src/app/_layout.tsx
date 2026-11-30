@@ -1,7 +1,8 @@
-import React, { useCallback, useEffect, useState } from 'react';
-import { Stack } from 'expo-router';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Stack, useRouter } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
+import * as Notifications from 'expo-notifications';
 import { AuthProvider, useAuth } from '../services/AuthContext';
 import { SplashScreen } from '../components/SplashScreen';
 import { initBackendWarmup } from '../services/backendWarmupService';
@@ -10,6 +11,8 @@ import {
   initializeNotificationChannel,
   checkNotificationPermission,
   requestNotificationPermissionsAndRegisterDevice,
+  extractAlertNotificationTarget,
+  type AlertNotificationTarget,
 } from '../services/notificationService';
 import {
   checkForAppUpdate,
@@ -34,9 +37,29 @@ const AppNavigator: React.FC = () => {
 };
 
 const AppContent: React.FC = () => {
+  const router = useRouter();
   const { isLoading } = useAuth();
   const [showSplash, setShowSplash] = useState(true);
   const handleAnimationComplete = useCallback(() => setShowSplash(false), []);
+  const handledNotificationIdsRef = useRef<Set<string>>(new Set());
+
+  const openAlertFromNotification = useCallback(
+    (target: AlertNotificationTarget | null) => {
+      if (!target || handledNotificationIdsRef.current.has(target.responseId)) {
+        return;
+      }
+      handledNotificationIdsRef.current.add(target.responseId);
+      setShowSplash(false);
+      router.push({
+        pathname: '/alerts',
+        params: {
+          highlightWatchId: target.watchId,
+          highlightAt: String(Date.now()),
+        },
+      });
+    },
+    [router]
+  );
 
   // In-app update state
   const currentVersion = Constants.expoConfig?.version || '1.0.0';
@@ -51,6 +74,31 @@ const AppContent: React.FC = () => {
   // Post-update confirmation toast state
   const [showToast, setShowToast] = useState(false);
   const [toastVersion, setToastVersion] = useState(currentVersion);
+
+  useEffect(() => {
+    let isMounted = true;
+    if (typeof Notifications?.getLastNotificationResponseAsync === 'function') {
+      Notifications.getLastNotificationResponseAsync()
+        .then((response) => {
+          if (isMounted) {
+            openAlertFromNotification(extractAlertNotificationTarget(response));
+          }
+        })
+        .catch(() => {});
+    }
+
+    const subscription =
+      typeof Notifications?.addNotificationResponseReceivedListener === 'function'
+        ? Notifications.addNotificationResponseReceivedListener((response) => {
+            openAlertFromNotification(extractAlertNotificationTarget(response));
+          })
+        : null;
+
+    return () => {
+      isMounted = false;
+      subscription?.remove?.();
+    };
+  }, [openAlertFromNotification]);
 
   useEffect(() => {
     // Proactively verify internet reachability on startup via Google captive portal

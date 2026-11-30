@@ -1,6 +1,6 @@
-What's New in TrainWatch v2.3.0
+What's New in TrainWatch v2.4.0
 
-- Smart AVL Seat Alerts: Track confirmed (AVL) seats with custom limits (such as AVL < 10) and receive timely "Book Fast" alerts whenever remaining seats drop further.
-- Auto-Expiring Alerts: Seat alerts automatically stop monitoring once your train departs, saving battery and keeping your alert list clutter-free with one-tap removal.
-- Accurate Live Fare Comparisons: Direct fares, split fares, and price differences now match live availability pricing consistently across screens.
-- Better Pre-Boarding & Station Support: Improved midnight-crossing schedule timing and expanded station directory coverage.
+- Early Warning Seat Alerts: Receive an advance reminder (~5 seats before your limit, such as AVL 55 when tracking AVL < 50) followed by continuous "Book Fast" updates every time available seats drop further.
+- Clearer Notification Details: Alert titles now display Train Name, Number, and Journey Date, with full Origin and Destination details shown when expanded.
+- One-Tap Alert Highlight: Tapping a seat alert notification opens My Seat Alerts directly and highlights that exact train card.
+- Faster Background Polling: Eliminated alternating idle sweeps in the alert dispatcher so rapid seat drops are caught reliably.
