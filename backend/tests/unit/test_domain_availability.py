@@ -271,17 +271,28 @@ def test_seats_below_condition_evaluation() -> None:
         previous=obs(AvailabilityStatus.AVAILABLE, "AVAILABLE 50"),
         current=obs(AvailabilityStatus.AVAILABLE, "AVAILABLE 20"),
     )
-    # Exactly at threshold (50 to 25) is NOT strictly below 25
-    assert not should_alert(
+    # Enters the +5 approaching buffer window (50 to 30, or 50 to 25) -> early warning
+    assert should_alert(
+        condition=cond,
+        previous=obs(AvailabilityStatus.AVAILABLE, "AVAILABLE 50"),
+        current=obs(AvailabilityStatus.AVAILABLE, "AVAILABLE 30"),
+    )
+    assert should_alert(
         condition=cond,
         previous=obs(AvailabilityStatus.AVAILABLE, "AVAILABLE 50"),
         current=obs(AvailabilityStatus.AVAILABLE, "AVAILABLE 25"),
     )
-    # Stays above 25 (e.g. 50 to 30)
+    # Staying inside the +5 approaching buffer window (28 to 25) does not re-trigger early warning
+    assert not should_alert(
+        condition=cond,
+        previous=obs(AvailabilityStatus.AVAILABLE, "AVAILABLE 28"),
+        current=obs(AvailabilityStatus.AVAILABLE, "AVAILABLE 25"),
+    )
+    # Stays safely above threshold + 5 (e.g. 50 to 35)
     assert not should_alert(
         condition=cond,
         previous=obs(AvailabilityStatus.AVAILABLE, "AVAILABLE 50"),
-        current=obs(AvailabilityStatus.AVAILABLE, "AVAILABLE 30"),
+        current=obs(AvailabilityStatus.AVAILABLE, "AVAILABLE 35"),
     )
     # Already below 25 and drops further (20 to 15) -> rapid decrease alert ("book fast")
     assert should_alert(
@@ -321,7 +332,7 @@ def test_seats_below_condition_evaluation() -> None:
 
 
 def test_avl_threshold_evaluator_full_lifecycle_and_messages() -> None:
-    """Verify baseline seed, rapid drops, recovery re-crossing, and notification copy."""
+    """Verify +5 early-warning buffer, rapid drops, recovery, and notification copy."""
 
     def snap(status: AvailabilityStatus, raw: str) -> AvailabilitySnapshot:
         return AvailabilitySnapshot(status, raw, NOW, None)
@@ -344,8 +355,46 @@ def test_avl_threshold_evaluator_full_lifecycle_and_messages() -> None:
         threshold=10,
         evaluation=cross,
         snapshot=snap(AvailabilityStatus.AVAILABLE, "AVL 9"),
+        train_name="POTHIGAI EXP",
+        source="MS",
+        destination="TEN",
+        source_name="Chennai Egmore",
+        destination_name="Tirunelveli",
+        quota="GN",
     )
-    assert "Low Seat Alert" in t1 and "9 AVL" in b1 and "down from AVL 150" in b1
+    assert "POTHIGAI EXP (12661)" in t1 and "10 Dec" in t1
+    assert "AVL 9" in b1 and "down from AVL 150" in b1
+    assert "Route: MS (Chennai Egmore) -> TEN (Tirunelveli)" in b1
+
+    # Early warning (+5 buffer): threshold=50, drops 70 -> 55 -> triggers APPROACHING_THRESHOLD
+    early = AvlThresholdEvaluator.evaluate(
+        threshold=50,
+        previous_snapshot=snap(AvailabilityStatus.AVAILABLE, "AVL 70"),
+        current_snapshot=snap(AvailabilityStatus.AVAILABLE, "AVL 55"),
+    )
+    assert early.should_alert
+    assert early.event_kind is AlertEventKind.APPROACHING_THRESHOLD
+    t_early, b_early = compose_avl_alert_message(
+        train_number="12661",
+        travel_class="SL",
+        journey_date=NOW.date(),
+        threshold=50,
+        evaluation=early,
+        snapshot=snap(AvailabilityStatus.AVAILABLE, "AVL 55"),
+        source="MS",
+        destination="RJPM",
+    )
+    assert "Train 12661 • 23 Oct" in t_early
+    assert "going to drop below 50 soon" in b_early
+    assert "Route: MS -> RJPM" in b_early
+
+    # Inside buffer [50, 55] (55 -> 52) does not spam duplicate approaching reminder
+    buffer_stay = AvlThresholdEvaluator.evaluate(
+        threshold=50,
+        previous_snapshot=snap(AvailabilityStatus.AVAILABLE, "AVL 55"),
+        current_snapshot=snap(AvailabilityStatus.AVAILABLE, "AVL 52"),
+    )
+    assert not buffer_stay.should_alert
 
     # Subsequent rapid decrease 9 -> 6
     drop = AvlThresholdEvaluator.evaluate(
@@ -358,12 +407,13 @@ def test_avl_threshold_evaluator_full_lifecycle_and_messages() -> None:
     t2, b2 = compose_avl_alert_message(
         train_number="12661",
         travel_class="3A",
-        journey_date="2026-12-10",
+        journey_date="invalid-date",
         threshold=10,
         evaluation=drop,
         snapshot=snap(AvailabilityStatus.AVAILABLE, "AVL 6"),
     )
-    assert "Book Fast" in t2 and "6 AVL left (was AVL 9)" in b2
+    assert "Train 12661 • invalid-date" in t2
+    assert "Book fast!" in b2 and "AVL 6 (was AVL 9)" in b2
 
     # Sold out 6 -> RAC 3
     sold = AvlThresholdEvaluator.evaluate(
@@ -380,7 +430,8 @@ def test_avl_threshold_evaluator_full_lifecycle_and_messages() -> None:
         evaluation=sold,
         snapshot=AvailabilitySnapshot(AvailabilityStatus.RAC, "RAC 3", NOW, 3),
     )
-    assert "Confirmed Seats Gone" in t3 and "RAC 3" in b3
+    assert "Train 12661 • 10 Dec" in t3
+    assert "Confirmed seats gone" in b3 and "RAC 3" in b3
 
     # Recovery from RAC back to AVL 3 (< 10)
     reopen = AvlThresholdEvaluator.evaluate(

@@ -63,6 +63,9 @@ async def test_create_watch_success() -> None:
         "quota": "GN",
         "departure_time": "20:00",
         "initial_avl_count": 150,
+        "train_name": "POTHIGAI EXP",
+        "source_name": "Chennai Egmore",
+        "destination_name": "Tirunelveli",
         "condition": {
             "kind": "seats_below",
             "maximum_position": 10,
@@ -86,6 +89,9 @@ async def test_create_watch_success() -> None:
     assert body["query"]["destination"] == "TEN"
     assert body["query"]["travel_class"] == "3A"
     assert body["query"]["departure_time"] == "20:00"
+    assert body["query"]["train_name"] == "POTHIGAI EXP"
+    assert body["query"]["source_name"] == "Chennai Egmore"
+    assert body["query"]["destination_name"] == "Tirunelveli"
     assert body["condition"]["kind"] == "seats_below"
     assert body["condition"]["maximum_position"] == 10
     assert body["status"] == "active"

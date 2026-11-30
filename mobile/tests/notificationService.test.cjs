@@ -173,3 +173,31 @@ for (const options of [
     assert.equal(service.getExpoTokenRequests(), 0);
   });
 }
+
+test('extractAlertNotificationTarget parses watch_id cleanly for direct alerts navigation', () => {
+  const { exports } = loadNotificationService();
+
+  const target = exports.extractAlertNotificationTarget({
+    notification: {
+      request: {
+        identifier: 'req_123',
+        content: {
+          data: {
+            type: 'alert_triggered',
+            screen: '/alerts',
+            watch_id: 'w_abc99',
+          },
+        },
+      },
+    },
+  });
+  assert.deepEqual(target ? { ...target } : null, { responseId: 'req_123', watchId: 'w_abc99' });
+
+  assert.equal(exports.extractAlertNotificationTarget(null), null);
+  assert.equal(
+    exports.extractAlertNotificationTarget({
+      notification: { request: { identifier: 'req_2', content: { data: {} } } },
+    }),
+    null
+  );
+});

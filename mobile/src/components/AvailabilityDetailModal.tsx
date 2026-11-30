@@ -253,6 +253,9 @@ export const AvailabilityDetailModal: React.FC<AvailabilityDetailModalProps> = (
         quota,
         departureTime: train.departure_time,
         initialAvlCount: availableSeatsCap,
+        trainName: train.train_name,
+        sourceName: train.from.name || getStationName(train.from.code),
+        destinationName: train.to.name || getStationName(train.to.code),
         condition,
       });
       setAlertConfigured(true);
@@ -583,7 +586,7 @@ export const AvailabilityDetailModal: React.FC<AvailabilityDetailModalProps> = (
                     <View style={styles.conditionSection}>
                       <Text style={styles.conditionSectionTitle}>Alert Condition</Text>
                       <Text style={styles.conditionSectionDesc}>
-                        Get alerted when available seats drop below your limit, and again as seats keep filling fast:
+                        Get an early heads-up ~5 seats before your limit, plus urgent alerts as seats keep dropping:
                       </Text>
 
                       {/* Locked Prefix + Numeric Input */}

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
+from datetime import date, datetime
 from enum import StrEnum
 
 from trainwatch.domain.availability import (
@@ -13,6 +14,7 @@ from trainwatch.domain.availability import (
     compare_availability,
 )
 
+APPROACHING_SEAT_BUFFER = 5
 _EXTRACT_DIGITS = re.compile(r"(\d+)")
 
 
@@ -36,6 +38,7 @@ class AlertEventKind(StrEnum):
     """Semantic classification of a triggered AVL threshold notification."""
 
     NONE = "none"
+    APPROACHING_THRESHOLD = "approaching_threshold"
     THRESHOLD_CROSSED = "threshold_crossed"
     SEATS_DECREASING = "seats_decreasing"
     SOLD_OUT = "sold_out"
@@ -115,7 +118,7 @@ def _meets_threshold(snapshot: AvailabilitySnapshot, condition: AlertCondition) 
 
 
 class AvlThresholdEvaluator:
-    """Evaluates confirmed AVL threshold crossings and subsequent downward drops."""
+    """Evaluates confirmed AVL approaching pre-warnings, crossings, and drops."""
 
     @staticmethod
     def evaluate(
@@ -124,8 +127,9 @@ class AvlThresholdEvaluator:
         previous_snapshot: AvailabilitySnapshot | None,
         current_snapshot: AvailabilitySnapshot | None,
         fallback_previous_avl: int | None = None,
+        approaching_buffer: int = APPROACHING_SEAT_BUFFER,
     ) -> AvlEvaluationResult:
-        """Compare current AVL seats against threshold and prior count."""
+        """Compare current AVL seats against threshold (+ buffer) and prior count."""
         if current_snapshot is None or current_snapshot.status is AvailabilityStatus.UNKNOWN:
             return AvlEvaluationResult(
                 should_alert=False,
@@ -164,7 +168,31 @@ class AvlThresholdEvaluator:
             )
 
         cur_avl = _extract_available_seats(current_snapshot.raw_availability)
-        if cur_avl is None or cur_avl >= threshold:
+        if cur_avl is None:
+            return AvlEvaluationResult(
+                should_alert=False,
+                event_kind=AlertEventKind.NONE,
+                current_avl=None,
+                previous_avl=before_avl,
+            )
+
+        approaching_limit = threshold + max(0, approaching_buffer)
+        if cur_avl > approaching_limit:
+            return AvlEvaluationResult(
+                should_alert=False,
+                event_kind=AlertEventKind.NONE,
+                current_avl=cur_avl,
+                previous_avl=before_avl,
+            )
+
+        if cur_avl >= threshold:
+            if before_avl is not None and before_avl > approaching_limit:
+                return AvlEvaluationResult(
+                    should_alert=True,
+                    event_kind=AlertEventKind.APPROACHING_THRESHOLD,
+                    current_avl=cur_avl,
+                    previous_avl=before_avl,
+                )
             return AvlEvaluationResult(
                 should_alert=False,
                 event_kind=AlertEventKind.NONE,
@@ -196,6 +224,17 @@ class AvlThresholdEvaluator:
         )
 
 
+def _format_notification_date(journey_date: object) -> str:
+    """Render journey date concisely for push notification titles."""
+    if isinstance(journey_date, (date, datetime)):
+        return journey_date.strftime("%d %b")
+    raw = str(journey_date)
+    try:
+        return date.fromisoformat(raw).strftime("%d %b")
+    except ValueError:
+        return raw
+
+
 def compose_avl_alert_message(
     *,
     train_number: str,
@@ -204,31 +243,61 @@ def compose_avl_alert_message(
     threshold: int,
     evaluation: AvlEvaluationResult,
     snapshot: AvailabilitySnapshot,
+    train_name: str | None = None,
+    source: str | None = None,
+    destination: str | None = None,
+    source_name: str | None = None,
+    destination_name: str | None = None,
+    quota: str = "GN",
 ) -> tuple[str, str]:
-    """Build user-facing push notification title and body for an AVL alert."""
-    if evaluation.event_kind is AlertEventKind.SEATS_DECREASING:
-        prev_part = (
-            f" (was AVL {evaluation.previous_avl})" if evaluation.previous_avl is not None else ""
-        )
+    """Build push notification title (name, number, date) and expandable route body."""
+    short_date = _format_notification_date(journey_date)
+    title = (
+        f"{train_name.strip()} ({train_number}) • {short_date}"
+        if train_name and train_name.strip()
+        else f"Train {train_number} • {short_date}"
+    )
+
+    origin_text = f"{source} ({source_name})" if source and source_name else (source or "")
+    dest_text = (
+        f"{destination} ({destination_name})"
+        if destination and destination_name
+        else (destination or "")
+    )
+    route_suffix = (
+        f"\nRoute: {origin_text} -> {dest_text} | {travel_class} ({quota})"
+        if origin_text and dest_text
+        else f"\nClass: {travel_class} ({quota})"
+    )
+
+    prev_part = (
+        f" (was AVL {evaluation.previous_avl})" if evaluation.previous_avl is not None else ""
+    )
+    if evaluation.event_kind is AlertEventKind.APPROACHING_THRESHOLD:
         return (
-            f"Book Fast! Train {train_number}",
-            f"Seats filling fast on Train {train_number} ({travel_class}): "
-            f"only {evaluation.current_avl} AVL left{prev_part} for {journey_date}. "
-            "Book now before they run out!",
+            title,
+            f"Reminder: Your seats are going to drop below {threshold} soon "
+            f"(now AVL {evaluation.current_avl}).{route_suffix}",
+        )
+    if evaluation.event_kind is AlertEventKind.SEATS_DECREASING:
+        return (
+            title,
+            f"Book fast! Seats filling quickly — down to AVL {evaluation.current_avl}"
+            f"{prev_part} (limit < {threshold}).{route_suffix}",
         )
     if evaluation.event_kind is AlertEventKind.SOLD_OUT:
         raw = snapshot.raw_availability or snapshot.status.value
         return (
-            f"Confirmed Seats Gone: Train {train_number}",
-            f"Train {train_number} ({travel_class}) on {journey_date} moved from AVL to {raw}.",
+            title,
+            f"Confirmed seats gone! Status moved from AVL to {raw}.{route_suffix}",
         )
-    prev_part = (
+    down_part = (
         f" (down from AVL {evaluation.previous_avl})" if evaluation.previous_avl is not None else ""
     )
     return (
-        f"Low Seat Alert: Train {train_number}",
-        f"Train {train_number} ({travel_class}) dropped to {evaluation.current_avl} AVL "
-        f"(below {threshold}){prev_part} for {journey_date}. Book before they sell out!",
+        title,
+        f"Alert: Seats dropped below {threshold} to AVL {evaluation.current_avl}"
+        f"{down_part}. Book before they run out!{route_suffix}",
     )
 
 
