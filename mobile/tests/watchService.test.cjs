@@ -93,6 +93,9 @@ test('createWatch posts correct body with device auth header', async () => {
     quota: 'gn',
     departureTime: '20:00',
     initialAvlCount: 150,
+    trainName: 'POTHIGAI EXP',
+    sourceName: 'Chennai Egmore',
+    destinationName: 'Tirunelveli',
   });
 
   assert.equal(capturedUrl, 'https://test-api.trainwatch.app/api/v1/watches');
@@ -108,6 +111,9 @@ test('createWatch posts correct body with device auth header', async () => {
   assert.equal(parsedBody.quota, 'GN');
   assert.equal(parsedBody.departure_time, '20:00');
   assert.equal(parsedBody.initial_avl_count, 150);
+  assert.equal(parsedBody.train_name, 'POTHIGAI EXP');
+  assert.equal(parsedBody.source_name, 'Chennai Egmore');
+  assert.equal(parsedBody.destination_name, 'Tirunelveli');
   assert.equal(parsedBody.condition.kind, 'seats_below');
   assert.equal(parsedBody.condition.maximum_position, 10);
   assert.equal(result.watch_id, 'watch_abc');

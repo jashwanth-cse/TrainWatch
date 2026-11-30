@@ -220,7 +220,16 @@ def test_departure_time_ist_expiry_and_legacy_dissolution() -> None:
     eod_utc = compute_departure_at(journey_date=date(2026, 11, 26), departure_time=None)
     assert eod_utc == datetime(2026, 11, 26, 23, 59, 59, tzinfo=IST).astimezone(UTC)
 
-    q = query(journey_date=date(2026, 11, 26), departure_time="20:00")
+    q = query(
+        journey_date=date(2026, 11, 26),
+        departure_time="20:00",
+        train_name=" POTHIGAI EXP ",
+        source_name=" Chennai Egmore ",
+        destination_name=" ",
+    )
+    assert q.train_name == "POTHIGAI EXP"
+    assert q.source_name == "Chennai Egmore"
+    assert q.destination_name is None
     avl_watch = Watch(
         watch_id="w-avl",
         owner_id="u1",
@@ -243,15 +252,15 @@ def test_departure_time_ist_expiry_and_legacy_dissolution() -> None:
     assert not expired.is_active
     assert expired.expired_reason == "train_departed"
 
-    # Record AVL observation and watermark reset above threshold
+    # Record AVL observation and watermark reset above threshold + buffer (10 + 5)
     obs1 = avl_watch.record_avl_observation(
         current_avl=8, alerted=True, at=NOW + timedelta(minutes=5)
     )
     assert obs1.last_avl_count == 8 and obs1.last_alerted_avl == 8
     obs2 = obs1.record_avl_observation(
-        current_avl=15, alerted=False, at=NOW
+        current_avl=16, alerted=False, at=NOW
     )  # earlier ts preserves updated_at
-    assert obs2.last_avl_count == 15 and obs2.last_alerted_avl is None
+    assert obs2.last_avl_count == 16 and obs2.last_alerted_avl is None
 
     # Legacy non-AVL watch dissolves immediately with policy reason
     legacy = watch(WatchStatus.ACTIVE)

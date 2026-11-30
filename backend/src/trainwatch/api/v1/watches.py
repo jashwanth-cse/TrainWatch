@@ -40,6 +40,9 @@ class CreateWatchPayload(BaseModel):
     departure_time: str | None = None
     departure_at: datetime | None = None
     initial_avl_count: int | None = Field(default=None, ge=0)
+    train_name: str | None = None
+    source_name: str | None = None
+    destination_name: str | None = None
     condition: AlertConditionPayload
 
 
@@ -60,6 +63,9 @@ class QueryResponse(BaseModel):
     travel_class: str
     quota: str
     departure_time: str | None = None
+    train_name: str | None = None
+    source_name: str | None = None
+    destination_name: str | None = None
     watch_key: str
 
 
@@ -100,6 +106,9 @@ def _serialize_watch(watch: Watch) -> WatchResponse:
             travel_class=watch.query.travel_class,
             quota=watch.query.quota,
             departure_time=watch.query.departure_time,
+            train_name=watch.query.train_name,
+            source_name=watch.query.source_name,
+            destination_name=watch.query.destination_name,
             watch_key=watch.query.watch_key,
         ),
         condition=ConditionResponse(
@@ -194,6 +203,9 @@ async def create_watch(
             travel_class=payload.travel_class,
             quota=payload.quota,
             departure_time=payload.departure_time,
+            train_name=payload.train_name,
+            source_name=payload.source_name,
+            destination_name=payload.destination_name,
         )
     except ValueError as exc:
         raise ApiError(status_code=422, code="validation_error", message=str(exc)) from None

@@ -31,6 +31,33 @@ export interface NotificationRegistrationResult {
   error?: string;
 }
 
+export interface AlertNotificationTarget {
+  responseId: string;
+  watchId: string;
+}
+
+/**
+ * Extract the target alert watch ID from a tapped push notification payload.
+ */
+export function extractAlertNotificationTarget(
+  response: Notifications.NotificationResponse | null | undefined
+): AlertNotificationTarget | null {
+  if (!response?.notification?.request) return null;
+  const { identifier, content } = response.notification.request;
+  const data = (content?.data || {}) as Record<string, unknown>;
+  const watchId = typeof data.watch_id === 'string' ? data.watch_id.trim() : '';
+  const type = typeof data.type === 'string' ? data.type : '';
+  const screen = typeof data.screen === 'string' ? data.screen : '';
+
+  if (watchId && (type === 'alert_triggered' || screen === '/alerts' || Boolean(watchId))) {
+    return {
+      responseId: String(identifier || watchId),
+      watchId,
+    };
+  }
+  return null;
+}
+
 /**
  * Initialize Android notification channels
  */

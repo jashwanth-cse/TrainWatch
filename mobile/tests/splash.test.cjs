@@ -24,6 +24,11 @@ function fixture() {
       if (changed(deps, hooks[slot]?.deps)) hooks[slot] = { callback, deps };
       return hooks[slot].callback;
     },
+    useRef(initial) {
+      const slot = cursor++;
+      if (!(slot in hooks)) hooks[slot] = { current: initial };
+      return hooks[slot];
+    },
     useEffect(effect, deps) {
       const slot = cursor++;
       if (changed(deps, hooks[slot]?.deps)) {
@@ -67,11 +72,20 @@ function fixture() {
     'react-native': native,
     'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
     'expo-status-bar': { StatusBar: 'StatusBar' },
-    'expo-router': { Stack: 'Stack' },
+    'expo-router': { Stack: 'Stack', useRouter: () => ({ push: () => {} }) },
+    'expo-notifications': {
+      getLastNotificationResponseAsync: async () => null,
+      addNotificationResponseReceivedListener: () => ({ remove: () => {} }),
+    },
     'react-native-safe-area-context': { SafeAreaProvider: 'SafeAreaProvider' },
     '../services/AuthContext': { AuthProvider: 'AuthProvider', useAuth: () => auth },
     '../services/backendWarmupService': { initBackendWarmup: () => () => {} },
-    '../services/notificationService': { initializeNotificationChannel: async () => {}, checkNotificationPermission: async () => false, requestNotificationPermissionsAndRegisterDevice: async () => ({ granted: true }) },
+    '../services/notificationService': {
+      initializeNotificationChannel: async () => {},
+      checkNotificationPermission: async () => false,
+      requestNotificationPermissionsAndRegisterDevice: async () => ({ granted: true }),
+      extractAlertNotificationTarget: () => null,
+    },
     '../theme/tokens': { colors: { background: '#fff' } },
     '../../assets/brand-emblem.png': 'synthetic-emblem',
     'expo-constants': { expoConfig: { version: '1.0.0' } },

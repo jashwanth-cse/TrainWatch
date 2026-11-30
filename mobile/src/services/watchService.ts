@@ -24,6 +24,9 @@ export interface CreateWatchInput {
   quota?: string;
   departureTime?: string | null;
   initialAvlCount?: number | null;
+  trainName?: string | null;
+  sourceName?: string | null;
+  destinationName?: string | null;
   condition?: WatchCondition;
 }
 
@@ -38,6 +41,9 @@ export interface WatchRecord {
     travel_class: string;
     quota: string;
     departure_time?: string | null;
+    train_name?: string | null;
+    source_name?: string | null;
+    destination_name?: string | null;
     watch_key: string;
   };
   condition: {
@@ -136,6 +142,15 @@ class WatchService {
     }
     if (typeof input.initialAvlCount === 'number' && Number.isFinite(input.initialAvlCount)) {
       payload.initial_avl_count = Math.max(0, Math.floor(input.initialAvlCount));
+    }
+    if (input.trainName && input.trainName.trim()) {
+      payload.train_name = input.trainName.trim();
+    }
+    if (input.sourceName && input.sourceName.trim()) {
+      payload.source_name = input.sourceName.trim();
+    }
+    if (input.destinationName && input.destinationName.trim()) {
+      payload.destination_name = input.destinationName.trim();
     }
 
     const response = await this.safeFetch(`${baseUrl}/api/v1/watches`, {

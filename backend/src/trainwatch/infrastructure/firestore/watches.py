@@ -94,6 +94,9 @@ def _encode(watch: Watch) -> dict[str, object]:
             "travelClass": watch.query.travel_class,
             "quota": watch.query.quota,
             "departureTime": watch.query.departure_time,
+            "trainName": watch.query.train_name,
+            "sourceName": watch.query.source_name,
+            "destinationName": watch.query.destination_name,
         },
         "condition": {
             "kind": watch.condition.kind.value,
@@ -187,6 +190,9 @@ def _decode(data: Mapping[str, object], *, watch_id: str, owner_id: str) -> Watc
             travel_class=_text(query.get("travelClass"), field="travelClass"),
             quota=_text(query.get("quota"), field="quota"),
             departure_time=_optional_text(query.get("departureTime"), field="departureTime"),
+            train_name=_optional_text(query.get("trainName"), field="trainName"),
+            source_name=_optional_text(query.get("sourceName"), field="sourceName"),
+            destination_name=_optional_text(query.get("destinationName"), field="destinationName"),
         ),
         condition=AlertCondition(
             kind=AlertKind(_text(condition.get("kind"), field="kind")),

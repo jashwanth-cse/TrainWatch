@@ -43,6 +43,14 @@ def compute_departure_at(*, journey_date: date, departure_time: str | None) -> d
     return datetime.combine(journey_date, dep_clock, tzinfo=IST).astimezone(UTC)
 
 
+def _optional_clean_text(value: str | None) -> str | None:
+    """Trim optional display metadata without rejecting blank inputs."""
+    if value is None:
+        return None
+    stripped = value.strip()
+    return stripped or None
+
+
 @dataclass(frozen=True, slots=True)
 class TrainQuery:
     """Canonical fields that identify one provider availability query."""
@@ -54,6 +62,9 @@ class TrainQuery:
     travel_class: str
     quota: str = "GN"
     departure_time: str | None = None
+    train_name: str | None = None
+    source_name: str | None = None
+    destination_name: str | None = None
 
     def __post_init__(self) -> None:
         """Normalize safe textual differences and enforce query invariants."""
@@ -83,6 +94,9 @@ class TrainQuery:
         object.__setattr__(self, "travel_class", travel_class)
         object.__setattr__(self, "quota", quota)
         object.__setattr__(self, "departure_time", departure_time)
+        object.__setattr__(self, "train_name", _optional_clean_text(self.train_name))
+        object.__setattr__(self, "source_name", _optional_clean_text(self.source_name))
+        object.__setattr__(self, "destination_name", _optional_clean_text(self.destination_name))
 
     @property
     def watch_key(self) -> str:
@@ -192,7 +206,7 @@ class Watch:
         next_alerted = current_avl if alerted and current_avl is not None else self.last_alerted_avl
         if current_avl is None or (
             self.condition.maximum_position is not None
-            and current_avl >= self.condition.maximum_position
+            and current_avl > self.condition.maximum_position + 5
         ):
             next_alerted = None
         return replace(

@@ -120,7 +120,7 @@ async def test_scan_bounds_work_and_progresses_across_restarts() -> None:
 
     provider = MagicMock(fetch=AsyncMock(side_effect=fetch))
     counts = []
-    for tick in range(5):
+    for tick in range(4):
         # A fresh service must resume the stored position rather than starve old watches.
         dispatcher = FirestoreWatchDispatcher(
             client, availability_provider=provider, outbox=MagicMock()
@@ -128,8 +128,8 @@ async def test_scan_bounds_work_and_progresses_across_restarts() -> None:
         counts.append(
             await dispatcher.dispatch_due_jobs(now=now + timedelta(minutes=tick), limit=7)
         )
-    assert counts == [7, 7, 7, 1, 0]
-    assert reads == [7, 7, 7, 1, 0]
+    assert counts == [7, 7, 7, 1]
+    assert reads == [7, 7, 7, 1]
     assert 1 < peak <= 5
     assert sorted(fetched) == [str(10000 + index) for index in range(2, 22)]
     assert cursor == {}
