@@ -1,9 +1,10 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { Stack, useRouter } from 'expo-router';
+import { Stack, usePathname, useRouter } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
 import * as Notifications from 'expo-notifications';
 import { AuthProvider, useAuth } from '../services/AuthContext';
+import { analyticsService } from '../services/analyticsService';
 import { SplashScreen } from '../components/SplashScreen';
 import { initBackendWarmup } from '../services/backendWarmupService';
 import { checkNetworkStatus } from '../services/networkService';
@@ -38,10 +39,21 @@ const AppNavigator: React.FC = () => {
 
 const AppContent: React.FC = () => {
   const router = useRouter();
-  const { isLoading } = useAuth();
+  const pathname = usePathname();
+  const { isLoading, user } = useAuth();
   const [showSplash, setShowSplash] = useState(true);
   const handleAnimationComplete = useCallback(() => setShowSplash(false), []);
   const handledNotificationIdsRef = useRef<Set<string>>(new Set());
+
+  useEffect(() => {
+    if (user?.uid) {
+      analyticsService.setUserId(user.uid);
+    }
+  }, [user?.uid]);
+
+  useEffect(() => {
+    analyticsService.trackScreen(pathname);
+  }, [pathname]);
 
   const openAlertFromNotification = useCallback(
     (target: AlertNotificationTarget | null) => {
@@ -49,6 +61,7 @@ const AppContent: React.FC = () => {
         return;
       }
       handledNotificationIdsRef.current.add(target.responseId);
+      analyticsService.trackEvent('notification_alert_opened');
       setShowSplash(false);
       router.push({
         pathname: '/alerts',
@@ -110,6 +123,7 @@ const AppContent: React.FC = () => {
         if (res.isNewVersion) {
           setToastVersion(res.currentVersion);
           setShowToast(true);
+          analyticsService.trackEvent('app_update_completed', res.currentVersion);
         }
       })
       .catch(() => {});
@@ -134,6 +148,7 @@ const AppContent: React.FC = () => {
 
   const handleStartUpdate = useCallback(async () => {
     if (!updateRelease) return;
+    analyticsService.trackEvent('app_update_started', updateRelease.version);
     setIsDownloading(true);
     setUpdateError(null);
     setDownloadProgress(0);
@@ -188,6 +203,7 @@ const AppContent: React.FC = () => {
 /** Provides device identity, smooth splash transition, and routes for TrainWatch. */
 export default function RootLayout() {
   useEffect(() => {
+    analyticsService.initialize();
     const unsubscribe = initBackendWarmup();
     initializeNotificationChannel().catch(() => {});
     checkNotificationPermission()

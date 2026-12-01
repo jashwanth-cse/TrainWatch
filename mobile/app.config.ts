@@ -19,5 +19,11 @@ export default ({ config }: ConfigContext): ExpoConfig => {
           ] as [string, { iosUrlScheme: string }]]
         : []),
     ],
+    extra: {
+      ...config.extra,
+      ...(process.env.EXPO_PUBLIC_CLARITY_PROJECT_ID
+        ? { clarityProjectId: process.env.EXPO_PUBLIC_CLARITY_PROJECT_ID.trim() }
+        : {}),
+    },
   };
 };

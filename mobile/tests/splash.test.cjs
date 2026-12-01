@@ -66,19 +66,28 @@ function fixture() {
       loop: () => animation('loop'),
     },
   };
-  const auth = { isLoading: true };
+  const auth = { isLoading: true, user: null };
+  const analyticsCalls = [];
   const modules = {
     react,
     'react-native': native,
     'expo-linear-gradient': { LinearGradient: 'LinearGradient' },
     'expo-status-bar': { StatusBar: 'StatusBar' },
-    'expo-router': { Stack: 'Stack', useRouter: () => ({ push: () => {} }) },
+    'expo-router': { Stack: 'Stack', useRouter: () => ({ push: () => {} }), usePathname: () => '/' },
     'expo-notifications': {
       getLastNotificationResponseAsync: async () => null,
       addNotificationResponseReceivedListener: () => ({ remove: () => {} }),
     },
     'react-native-safe-area-context': { SafeAreaProvider: 'SafeAreaProvider' },
     '../services/AuthContext': { AuthProvider: 'AuthProvider', useAuth: () => auth },
+    '../services/analyticsService': {
+      analyticsService: {
+        initialize: () => { analyticsCalls.push(['initialize']); return true; },
+        setUserId: (uid) => { analyticsCalls.push(['setUserId', uid]); return true; },
+        trackScreen: (pathName) => { analyticsCalls.push(['trackScreen', pathName]); return true; },
+        trackEvent: (name, detail) => { analyticsCalls.push(['trackEvent', name, detail]); return true; },
+      },
+    },
     '../services/backendWarmupService': { initBackendWarmup: () => () => {} },
     '../services/notificationService': {
       initializeNotificationChannel: async () => {},
@@ -123,7 +132,7 @@ function fixture() {
   modules['../components/SplashScreen'] = { SplashScreen };
   const { default: RootLayout } = load('src/app/_layout.tsx');
   return {
-    auth, animations, SplashScreen, RootLayout,
+    auth, animations, analyticsCalls, SplashScreen, RootLayout,
     render(Component, props = {}) {
       cursor = 0;
       const tree = Component(props);
@@ -199,4 +208,16 @@ test('root uses auth readiness and does not replay the splash on later auth load
   f.auth.isLoading = true;
   tree = f.render(content.type);
   assert.equal(tree.props.children[1], false);
+});
+
+test('root initializes Clarity analytics and tracks user session and route path', () => {
+  const f = fixture();
+  const root = f.render(f.RootLayout);
+  const content = root.props.children[0].props.children[0];
+  f.auth.user = { uid: 'anon_user_42' };
+  f.render(content.type);
+
+  assert.ok(f.analyticsCalls.some(([fn]) => fn === 'initialize'));
+  assert.ok(f.analyticsCalls.some(([fn, uid]) => fn === 'setUserId' && uid === 'anon_user_42'));
+  assert.ok(f.analyticsCalls.some(([fn, p]) => fn === 'trackScreen' && p === '/'));
 });

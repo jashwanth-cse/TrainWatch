@@ -10,6 +10,12 @@
 </p>
 
 <p align="center">
+  <a href="https://github.com/jashwanth-cse/TrainWatch/releases">
+    <img src="https://img.shields.io/github/downloads/jashwanth-cse/TrainWatch/total?style=flat&logo=android&logoColor=white&label=APK%20Downloads&color=16A34A" alt="Total APK Downloads"/>
+  </a>
+  <a href="https://github.com/jashwanth-cse/TrainWatch/releases/latest">
+    <img src="https://img.shields.io/github/v/release/jashwanth-cse/TrainWatch?style=flat&label=Latest%20Release&color=2563EB" alt="Latest Release"/>
+  </a>
   <img src="https://img.shields.io/badge/Python-3.11%20%7C%203.13-3776AB?style=flat&logo=python&logoColor=white" alt="Python Version"/>
   <img src="https://img.shields.io/badge/FastAPI-0.111%2B-009688?style=flat&logo=fastapi&logoColor=white" alt="FastAPI"/>
   <img src="https://img.shields.io/badge/Cloudflare-Edge%20Workers-F38020?style=flat&logo=cloudflare&logoColor=white" alt="Cloudflare Workers"/>
