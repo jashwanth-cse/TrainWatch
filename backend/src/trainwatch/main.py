@@ -310,7 +310,7 @@ def create_app(
 
     application = FastAPI(
         title="TrainWatch API",
-        version="2.4.0",
+        version="2.5.0",
         docs_url=None,
         redoc_url=None,
         openapi_url=None,

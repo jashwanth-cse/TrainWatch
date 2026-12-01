@@ -183,7 +183,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.APP_VERSION }}
-          name: TrainWatch ${{ env.APP_VERSION }} - Smart Early-Warning Alerts & Analytics
+          name: TrainWatch ${{ env.APP_VERSION }} - Analytics & Stability Improvements
           body_path: .github/RELEASE_NOTES.md
           files: |
             ${{ github.workspace }}/build/TrainWatch-${{ env.APP_VERSION }}.apk
