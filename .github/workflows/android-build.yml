@@ -134,6 +134,7 @@ jobs:
         env:
           TRAINWATCH_API_URL: ${{ secrets.EXPO_PUBLIC_TRAINWATCH_API_URL }}
           TRANSPORT_SERVICE_URL: ${{ secrets.EXPO_PUBLIC_TRANSPORT_SERVICE_URL }}
+          CLARITY_PROJECT_ID: ${{ secrets.EXPO_PUBLIC_CLARITY_PROJECT_ID }}
         run: |
           if [ -n "$TRAINWATCH_API_URL" ]; then
             echo "EXPO_PUBLIC_TRAINWATCH_API_URL=$TRAINWATCH_API_URL" >> .env.local
@@ -147,6 +148,12 @@ jobs:
           else
             echo "::warning::EXPO_PUBLIC_TRANSPORT_SERVICE_URL repository secret is not set."
           fi
+          if [ -n "$CLARITY_PROJECT_ID" ]; then
+            echo "EXPO_PUBLIC_CLARITY_PROJECT_ID=$CLARITY_PROJECT_ID" >> .env.local
+            echo "Configured EXPO_PUBLIC_CLARITY_PROJECT_ID."
+          else
+            echo "::warning::EXPO_PUBLIC_CLARITY_PROJECT_ID repository secret is not set; Microsoft Clarity will be disabled."
+          fi
 
       - name: Build Android APK with EAS local
         working-directory: mobile
@@ -154,6 +161,7 @@ jobs:
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
           EXPO_PUBLIC_TRAINWATCH_API_URL: ${{ secrets.EXPO_PUBLIC_TRAINWATCH_API_URL }}
           EXPO_PUBLIC_TRANSPORT_SERVICE_URL: ${{ secrets.EXPO_PUBLIC_TRANSPORT_SERVICE_URL }}
+          EXPO_PUBLIC_CLARITY_PROJECT_ID: ${{ secrets.EXPO_PUBLIC_CLARITY_PROJECT_ID }}
         run: |
           mkdir -p "${{ github.workspace }}/build"
           eas build \
@@ -175,7 +183,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.APP_VERSION }}
-          name: TrainWatch ${{ env.APP_VERSION }} - Smart Early-Warning Alerts & Deep Links
+          name: TrainWatch ${{ env.APP_VERSION }} - Smart Early-Warning Alerts & Analytics
           body_path: .github/RELEASE_NOTES.md
           files: |
             ${{ github.workspace }}/build/TrainWatch-${{ env.APP_VERSION }}.apk

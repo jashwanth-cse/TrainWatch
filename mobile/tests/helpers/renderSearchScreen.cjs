@@ -100,6 +100,7 @@ function renderSearchScreen(name, { storage = {}, params = {}, resultType = 'dir
           },
         };
         if (id === '../services/notificationService') return { requestNotificationPermissionsAndRegisterDevice: async () => ({ granted: true }) };
+        if (id === '../services/analyticsService') return { analyticsService: { trackEvent: () => true, trackScreen: () => true, setUserId: () => true, initialize: () => true } };
         if (id === '../services/networkService') return {
           addNetworkListener: () => () => {},
           checkNetworkStatus: async () => ({ isConnected: true, isInternetReachable: true }),

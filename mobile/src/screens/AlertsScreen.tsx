@@ -23,6 +23,7 @@ import {
 } from '../services/watchService';
 import { fetchLiveAvailability } from '../services/trainService';
 import { getStationName } from '../services/stationService';
+import { analyticsService } from '../services/analyticsService';
 import {
   ArrowLeft,
   Bell,
@@ -131,6 +132,9 @@ export const AlertsScreen: React.FC = () => {
     const newStatus = watch.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE';
     try {
       const updated = await watchService.updateWatchStatus(watch.watch_id, newStatus);
+      analyticsService.trackEvent(
+        newStatus === 'PAUSED' ? 'seat_alert_paused' : 'seat_alert_resumed'
+      );
       setWatches((prev) =>
         prev.map((w) => (w.watch_id === watch.watch_id ? updated : w))
       );
@@ -152,6 +156,7 @@ export const AlertsScreen: React.FC = () => {
           onPress: async () => {
             try {
               await watchService.deleteWatch(watch.watch_id);
+              analyticsService.trackEvent('seat_alert_deleted');
               setWatches((prev) => prev.filter((w) => w.watch_id !== watch.watch_id));
             } catch (err: unknown) {
               const msg = err instanceof Error ? err.message : 'Unable to delete alert';
