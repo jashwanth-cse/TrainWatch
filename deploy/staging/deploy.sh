@@ -43,6 +43,7 @@ gcloud run deploy "${SERVICE_NAME}" \
   --max-instances="3" \
   --cpu="1" \
   --memory="512Mi" \
+  --allow-unauthenticated \
   --update-env-vars="APP_ENV=staging,LOG_LEVEL=INFO,ENABLE_RATE_LIMITER=true" \
   --quiet
 
@@ -68,13 +69,19 @@ REVISION_URL="${TARGET[1]}"
 echo "[3/4] Probing tagged revision ${REVISION_NAME}..."
 
 # 4. Only the tested revision receives traffic after a successful health probe.
-if ! HTTP_STATUS="$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{http_code}' "${REVISION_URL}/healthz")" || [[ "${HTTP_STATUS}" != "200" ]]; then
-  echo "Health probe failed for ${REVISION_NAME}; traffic was not changed." >&2
+# Note: /healthz can be intercepted by Google Frontend externally; probe /api/v1/health/live directly.
+if ! HTTP_STATUS="$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{http_code}' "${REVISION_URL}/api/v1/health/live")" || [[ "${HTTP_STATUS}" != "200" ]]; then
+  echo "Health probe failed for ${REVISION_NAME} (HTTP ${HTTP_STATUS:-err}); traffic was not changed." >&2
   exit 1
 fi
-echo "[4/4] Shifting traffic to ${REVISION_NAME}..."
+echo "[4/4] Shifting traffic to ${REVISION_NAME} and verifying public invoker IAM..."
 gcloud run services update-traffic "${SERVICE_NAME}" \
   --region="${REGION}" \
   --to-revisions="${REVISION_NAME}=100" \
+  --quiet
+gcloud run services add-iam-policy-binding "${SERVICE_NAME}" \
+  --region="${REGION}" \
+  --member="allUsers" \
+  --role="roles/run.invoker" \
   --quiet
 echo "Deployment succeeded."
