@@ -21,6 +21,7 @@ import {
   SubLeg,
 } from '../services/smartRouteService';
 import { getStationName } from '../services/stationService';
+import { analyticsService } from '../services/analyticsService';
 import { NostalgicTrainLoader } from '../components/NostalgicTrainLoader';
 import { BookingTrickModal } from '../components/BookingTrickModal';
 import {
@@ -183,6 +184,10 @@ export const SmartRoutesScreen: React.FC = () => {
         setResultData(res.data);
         setIsFromCache(res.isFromCache);
         setRemainingSec(res.remainingSeconds);
+        analyticsService.trackEvent(
+          'smart_split_loaded',
+          `solutions:${res.data.solutions.length}`
+        );
 
         if (res.rateLimited) {
           const mins = Math.floor(res.remainingSeconds / 60);

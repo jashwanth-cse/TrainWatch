@@ -3,7 +3,7 @@
     "name": "TrainWatch",
     "slug": "trainwatch",
     "scheme": "trainwatch",
-    "version": "2.4.0",
+    "version": "2.5.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "splash": {
@@ -18,7 +18,7 @@
     },
     "android": {
       "package": "com.trainwatch.app",
-      "versionCode": 10,
+      "versionCode": 11,
       "googleServicesFile": "./google-services.json",
       "splash": {
         "image": "./assets/splash-icon.png",
@@ -58,7 +58,7 @@
           "android": {
             "buildArchs": ["arm64-v8a"],
             "enableMinifyInReleaseBuilds": true,
-            "extraProguardRules": "-keep class com.swmansion.reanimated.** { *; }\n-keep class com.facebook.react.turbomodule.** { *; }\n-keepattributes *Annotation*\n-keepclassmembers class * {\n  @com.facebook.react.bridge.ReactMethod *;\n  @com.facebook.react.bridge.ReactContextBaseJavaModule *;\n  @com.facebook.proguard.annotations.DoNotStrip *;\n}\n-keep class com.google.android.gms.auth.api.signin.** { *; }\n-keep class com.reactnativegooglesignin.** { *; }\n-keep class com.reactnativecommunity.asyncstorage.** { *; }"
+            "extraProguardRules": "-keep class com.swmansion.reanimated.** { *; }\n-keep class com.facebook.react.turbomodule.** { *; }\n-keepattributes *Annotation*\n-keepclassmembers class * {\n  @com.facebook.react.bridge.ReactMethod *;\n  @com.facebook.react.bridge.ReactContextBaseJavaModule *;\n  @com.facebook.proguard.annotations.DoNotStrip *;\n}\n-keep class com.google.android.gms.auth.api.signin.** { *; }\n-keep class com.reactnativegooglesignin.** { *; }\n-keep class com.reactnativecommunity.asyncstorage.** { *; }\n-keep public class com.microsoft.clarity.** { *; }\n-dontwarn com.microsoft.clarity.**"
           }
         }
       ]

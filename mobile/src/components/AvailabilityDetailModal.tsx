@@ -20,6 +20,7 @@ import {
 import { getStationName } from '../services/stationService';
 import { watchService, WatchCondition } from '../services/watchService';
 import { requestNotificationPermissionsAndRegisterDevice } from '../services/notificationService';
+import { analyticsService } from '../services/analyticsService';
 import {
   TrainFront,
   ArrowRight,
@@ -176,6 +177,7 @@ export const AvailabilityDetailModal: React.FC<AvailabilityDetailModalProps> = (
       if (res.success && res.data.availability) {
         setLiveAvailability(res.data.availability);
         setLiveSuccess('Live availability refreshed just now');
+        analyticsService.trackEvent('availability_checked', selectedClass.travel_class);
         const refreshedSeats = extractAvailableSeats(res.data.availability);
         if (refreshedSeats && refreshedSeats > 0) {
           const currentNum = parseInt(avlThreshold, 10);
@@ -259,6 +261,10 @@ export const AvailabilityDetailModal: React.FC<AvailabilityDetailModalProps> = (
         condition,
       });
       setAlertConfigured(true);
+      analyticsService.trackEvent(
+        'seat_alert_created',
+        `${selectedClass.travel_class}:${quota}`
+      );
       if (onSetAlert) {
         onSetAlert(train, selectedClass);
       }
@@ -433,6 +439,10 @@ export const AvailabilityDetailModal: React.FC<AvailabilityDetailModalProps> = (
                 accessibilityRole="button"
                 accessibilityLabel="Smart Split: get a seat by changing seat mid journey"
                 onPress={() => {
+                  analyticsService.trackEvent(
+                    'smart_split_opened',
+                    `${selectedClass.travel_class}:${parsedStatus.badgeLabel}`
+                  );
                   handleModalClose();
                   if (onOpenSmartSplit) {
                     onOpenSmartSplit(train, selectedClass);

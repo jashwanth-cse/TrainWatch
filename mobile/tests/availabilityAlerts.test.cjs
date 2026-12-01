@@ -72,6 +72,9 @@ function loadAvailabilityDetailModal() {
     '../utils/errorUtils': {
       sanitizeError: (err) => ({ userMessage: err instanceof Error ? err.message : String(err) }),
     },
+    '../services/analyticsService': {
+      analyticsService: { trackEvent: () => true },
+    },
     '../services/networkService': {
       openNetworkSettings: async () => {},
     },

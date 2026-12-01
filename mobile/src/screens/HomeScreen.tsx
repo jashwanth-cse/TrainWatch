@@ -12,6 +12,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
+import { analyticsService } from '../services/analyticsService';
 import { resolveQuota } from '../utils/quota';
 import { AppHeader } from '../components/AppHeader';
 import {
@@ -216,6 +217,10 @@ export const HomeScreen: React.FC = () => {
       quota: searchQuota,
       quotaCode: searchQuotaCode,
     });
+    analyticsService.trackEvent(
+      'train_search_submitted',
+      `${activeTab}:${searchQuotaCode}:${travelClass}`
+    );
 
     router.push({
       pathname: '/results',
