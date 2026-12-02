@@ -105,7 +105,14 @@ class FirebaseFcmSender:
             for idx, res in enumerate(response.responses):
                 if not res.success and res.exception:
                     code = getattr(res.exception, "code", "")
-                    if "registration-token-not-registered" in str(code):
+                    if (
+                        type(res.exception).__name__ == "UnregisteredError"
+                        or "registration-token-not-registered" in str(code).lower()
+                        or (
+                            str(code).lower() == "not_found"
+                            and "notregistered" in str(res.exception).lower()
+                        )
+                    ):
                         unregistered.append(tokens[idx])
 
             return FcmDeliveryResult(
