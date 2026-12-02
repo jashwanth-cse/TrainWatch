@@ -264,6 +264,12 @@ async def test_firestore_device_repository() -> None:
     assert devices[0].device_id == "phone-1"
     assert devices[0].fcm_token == "placeholder"
 
+    # Invalid tokens are disabled for this owner; other records stay active.
+    count = await repo.deactivate_token("placeholder", "user-42")
+    assert count == 1
+    assert await repo.get_user_devices("user-42") == []
+    assert await repo.deactivate_token("placeholder", "user-42") == 0
+
     # Revoke device
     revoked = await repo.revoke_device("user-42", "phone-1")
     assert revoked is True
@@ -271,10 +277,6 @@ async def test_firestore_device_repository() -> None:
     # Revoke non-existent
     not_found = await repo.revoke_device("user-42", "non-existent")
     assert not_found is False
-
-    # Deactivate token stub
-    count = await repo.deactivate_token("token-42")
-    assert count == 0
 
 
 # --- 3. Firestore Notification Outbox Tests ---
@@ -517,6 +519,17 @@ async def test_firebase_fcm_sender_success_and_error() -> None:
         assert res_fail.failure_count == 2
         assert res_fail.unregistered_tokens == ["invalid_token"]
 
+    # Firebase Admin currently reports revoked tokens as UnregisteredError/NOT_FOUND.
+    class UnregisteredError(Exception):
+        code = "NOT_FOUND"
+
+    bad_res.exception = UnregisteredError("NotRegistered")
+    with patch.dict(sys.modules, fcm_modules):
+        res_fail = await sender.send_multicast(
+            tokens=["invalid_token", "error_token"], title="Title", body="Body", data={}
+        )
+        assert res_fail.unregistered_tokens == ["invalid_token"]
+
     # 3. Exception raised
     mock_messaging.send_each_for_multicast.side_effect = RuntimeError("network_down")
     with (
@@ -532,6 +545,46 @@ async def test_firebase_fcm_sender_success_and_error() -> None:
 
 
 # --- 5. Notification Dispatcher Service Tests ---
+
+
+@pytest.mark.anyio
+async def test_alert_waits_for_token_registration_after_app_update() -> None:
+    mock_client = MockFirestoreClient()
+    outbox = FirestoreNotificationOutbox(cast(Any, mock_client))
+    devices = FirestoreDeviceRepository(cast(Any, mock_client))
+    fcm = FakeFcmSender()
+    dispatcher = NotificationDispatcherService(
+        outbox=outbox, device_repository=devices, fcm_sender=fcm
+    )
+    now = datetime.now(UTC)
+    await outbox.save_notification(
+        NotificationOutboxItem(
+            idempotency_key="alert:late_registration",
+            owner_id="updating_user",
+            watch_id="watch-1",
+            title="Seats available",
+            body="Your seat alert fired",
+            created_at=now,
+        )
+    )
+    first = await dispatcher.dispatch_pending(now=now)
+    assert first.retry_scheduled_count == 1
+    assert fcm.sent_messages == []
+
+    await devices.register_device(
+        DeviceRecord(
+            device_id="existing-installation",
+            user_id="updating_user",
+            fcm_token="placeholder",
+            platform=DevicePlatform.ANDROID,
+            active=True,
+            created_at=now + timedelta(minutes=1),
+            updated_at=now + timedelta(minutes=1),
+        )
+    )
+    second = await dispatcher.dispatch_pending(now=now + timedelta(minutes=16))
+    assert second.delivered_count == 1
+    assert fcm.sent_messages[0]["tokens"] == ["placeholder"]
 
 
 @pytest.mark.anyio
@@ -563,10 +616,29 @@ async def test_notification_dispatcher_service_flow() -> None:
     )
     await outbox.save_notification(item_no_dev)
 
-    # Dispatch: user has no devices -> marks delivered (no-op)
+    # Dispatch waits for a device instead of dropping the alert.
     res1 = await dispatcher.dispatch_pending(now=now)
     assert res1.claimed_count == 1
-    assert res1.delivered_count == 1
+    assert res1.retry_scheduled_count == 1
+    waiting = await outbox.get_by_key("alert:no_dev")
+    assert waiting is not None
+    assert waiting.status is NotificationDeliveryStatus.PENDING
+    assert waiting.last_error == "waiting_for_device_registration"
+    await outbox.mark_failed(
+        idempotency_key="alert:no_dev", error="test_cleanup", retry_at=None, now=now
+    )
+    await outbox.save_notification(
+        NotificationOutboxItem(
+            idempotency_key="alert:no_dev_expired",
+            owner_id="user_no_dev",
+            watch_id="w1",
+            title="Old alert",
+            body="Body",
+            created_at=now - timedelta(hours=3),
+        )
+    )
+    expired_res = await dispatcher.dispatch_pending(now=now)
+    assert expired_res.failed_count == 1
 
     # 3. Add device for user_dev and create notification
     device = DeviceRecord(
@@ -677,7 +749,8 @@ async def test_notification_dispatcher_service_flow() -> None:
     retry_rej = await dispatcher.process_single(record=rec_rej, now=now)
     assert retry_rej == "retry"
 
-    # Attempt max -> failed
+    # A newly registered token can also fail; exhaust the retry budget.
+    await device_repo.register_device(device)
     rec_rej_max = NotificationRecord(
         notification_id=rec_rej.notification_id,
         idempotency_key=rec_rej.idempotency_key,

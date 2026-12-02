@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from trainwatch.domain.notifications import DevicePlatform, DeviceRecord
@@ -62,6 +62,16 @@ class FirestoreDeviceRepository:
         await doc_ref.delete()
         return True
 
-    async def deactivate_token(self, fcm_token: str) -> int:
-        """Deactivate any device records referencing an unregistered token."""
-        return 0
+    async def deactivate_token(self, fcm_token: str, user_id: str) -> int:
+        """Deactivate this owner's stale token without affecting other users."""
+        collection = self._devices_collection(user_id)
+        docs = await collection.get()
+        deactivated = 0
+        for doc in docs:
+            data = doc.to_dict() or {}
+            if data.get("active", True) and data.get("fcmToken") == fcm_token:
+                data["active"] = False
+                data["updatedAt"] = datetime.now(UTC).isoformat()
+                await collection.document(doc.id).set(data)
+                deactivated += 1
+        return deactivated

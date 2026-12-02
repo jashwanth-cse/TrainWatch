@@ -2,7 +2,6 @@ import { Platform } from 'react-native';
 import * as Notifications from 'expo-notifications';
 import { AndroidImportance } from 'expo-notifications';
 import { registerDeviceToken } from './deviceService';
-import { authService } from './authService';
 
 /**
  * Configure default notification behavior when app is in foreground
@@ -127,7 +126,6 @@ export async function requestNotificationPermissionsAndRegisterDevice(): Promise
     }
 
     if (pushToken && pushToken.trim()) {
-      await authService.setFcmToken(pushToken);
       const registered = await registerDeviceToken(
         pushToken,
         Platform.OS === 'ios' ? 'ios' : 'android'

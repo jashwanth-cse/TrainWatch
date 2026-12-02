@@ -87,12 +87,23 @@ class NotificationDispatcherService:
         active_tokens = [d.fcm_token for d in devices if d.active and d.fcm_token]
 
         if not active_tokens:
-            # If user has no registered active devices, mark delivered (no-op recipient)
-            await self.outbox.mark_delivered(
+            # An update may create an alert before its FCM token is registered.
+            # Retain it briefly for registration without sending stale seat data later.
+            if now - record.created_at >= timedelta(hours=2):
+                await self.outbox.mark_failed(
+                    idempotency_key=record.idempotency_key,
+                    error="no_registered_devices",
+                    retry_at=None,
+                    now=now,
+                )
+                return "failed"
+            await self.outbox.mark_failed(
                 idempotency_key=record.idempotency_key,
-                sent_at=now,
+                error="waiting_for_device_registration",
+                retry_at=now + timedelta(minutes=15),
+                now=now,
             )
-            return "delivered"
+            return "retry"
 
         try:
             res = await self.fcm_sender.send_multicast(
@@ -123,7 +134,7 @@ class NotificationDispatcherService:
 
         # Cleanup invalid tokens if any
         for invalid_token in res.unregistered_tokens:
-            await self.device_repository.deactivate_token(invalid_token)
+            await self.device_repository.deactivate_token(invalid_token, record.owner_id)
 
         if res.is_partial_or_total_success or res.failure_count == 0:
             await self.outbox.mark_delivered(

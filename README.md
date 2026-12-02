@@ -1,298 +1,143 @@
-<p align="center">
-  <img src="TrainWatch Logo.png" alt="TrainWatch Logo" width="180"/>
-</p>
+<div align="center">
 
-<h1 align="center">TrainWatch</h1>
+<img src="mobile/assets/icon.png" alt="TrainWatch logo" width="160">
 
-<p align="center">
-  <strong>Algorithmic Optimization Confirms Seats</strong><br/>
-  <em>High-performance distributed railway route optimization and intra-train berth stitching engine, backed by autonomous seat availability monitoring.</em>
-</p>
+# TrainWatch
 
-<p align="center">
-  <a href="https://github.com/jashwanth-cse/TrainWatch/releases">
-    <img src="https://img.shields.io/github/downloads/jashwanth-cse/TrainWatch/total?style=flat&logo=android&logoColor=white&label=APK%20Downloads&color=16A34A" alt="Total APK Downloads"/>
-  </a>
-  <a href="https://github.com/jashwanth-cse/TrainWatch/releases/latest">
-    <img src="https://img.shields.io/github/v/release/jashwanth-cse/TrainWatch?style=flat&label=Latest%20Release&color=2563EB" alt="Latest Release"/>
-  </a>
-  <img src="https://img.shields.io/badge/Python-3.11%20%7C%203.13-3776AB?style=flat&logo=python&logoColor=white" alt="Python Version"/>
-  <img src="https://img.shields.io/badge/FastAPI-0.111%2B-009688?style=flat&logo=fastapi&logoColor=white" alt="FastAPI"/>
-  <img src="https://img.shields.io/badge/Cloudflare-Edge%20Workers-F38020?style=flat&logo=cloudflare&logoColor=white" alt="Cloudflare Workers"/>
-  <img src="https://img.shields.io/badge/Google%20Cloud-Cloud%20Run-4285F4?style=flat&logo=googlecloud&logoColor=white" alt="Google Cloud Run"/>
-  <img src="https://img.shields.io/badge/Architecture-Hexagonal%20%2F%20Clean-6C5CE7?style=flat" alt="Hexagonal Architecture"/>
-  <img src="https://img.shields.io/badge/Tests-100%25%20Passing-brightgreen?style=flat" alt="Tests"/>
-</p>
+### More options when your direct train ticket is waitlisted
 
----
+Find possible same-train journeys, compare the fare and seat status, and track availability from your Android phone.
 
-## Overview
+[**Download the latest APK**](https://github.com/jashwanth-cse/TrainWatch/releases/latest) · [See the app](#see-trainwatch-in-action) · [User guide](docs/USER_GUIDE.md)
 
-In the Indian Railways booking ecosystem, tickets on high-demand express routes frequently enter **Waitlist (WL 50+)** weeks prior to departure. Traditional booking systems treat train journeys as monolithic point-to-point blocks: if a direct route from Source to Destination is waitlisted, the user journey terminates.
+</div>
 
-**TrainWatch re-engineers railway ticket discovery from first principles.**
+## The journey does not have to end at “waitlisted”
 
-Instead of accepting false inventory scarcity, TrainWatch treats passenger train compartments as a **dynamic interval scheduling problem**:
-- A single berth is frequently occupied from *Station A &rarr; Station B*, but sits completely vacant from *Station B &rarr; Station C*.
-- TrainWatch's core **Intra-Train Multi-Segment Berth Stitching Engine** algorithmically identifies and stitches non-overlapping vacant berth intervals across intermediate junctions on the **same physical train**—converting waitlisted passenger trips into 100% confirmed travel with zero midnight platform transfers.
-- As a secondary autonomous subsystem, TrainWatch runs a **high-throughput background Watch & Notification Pipeline** that monitors seat inventory shifts, predicts confirmation probability, and dispatches real-time push alerts via Firebase Cloud Messaging (FCM).
+A direct ticket can show a waitlist even when seats are available for separate parts of the journey. TrainWatch helps Indian rail travelers check those possibilities on the **same train**, see the fare and seat-change trade-off, and understand what to book. You can also watch available seats on a selected service and receive an alert when your chosen condition is met.
 
----
+TrainWatch shows options based on availability returned at search time. Seats, fares, quotas, and booking rules can change. **Always verify the final details in IRCTC before paying.**
 
-## Key Capabilities
+## See TrainWatch in action
 
-### 1. Core Engine: Intra-Train Multi-Segment Berth Stitching
-* **Zero-Train-Change Split Bookings:** Guarantees confirmed seats without forcing passengers to deboard or change trains at odd hours; travelers simply switch berths at an intermediate junction.
-* **Junction Anchor Pruning ($O(N^2) \to O(K)$):** Bypasses the combinatorial explosion of checking all 435 stop pairs on a 30-stop route by pruning candidates to Class-1 Division Hubs and major junctions where halt times exceed 10–20 minutes.
-* **PRS Multi-Day Midnight Date Engine:** Deterministically resolves calendar day boundary rollovers for multi-day routes (24–72 hours), eliminating upstream booking date rejection errors.
-* **Singleflight Request Coalescing:** Eliminates thundering-herd spikes by multiplexing duplicate in-flight schedule and availability requests across an in-memory `asyncio.Future` registry.
+> **Demo video coming soon.** A 10–20 second walkthrough will show a direct RAC or waitlisted result, a same-train alternative, and the booking steps. The real app screens below show that flow today.
 
-### 2. Autonomous Watch & Predictive Alert Pipeline (Secondary Add-on)
-* **Owner-Scoped Reactive Watches:** Users register target train journeys with threshold criteria (e.g., alert when WL drops below 10 or transitions to RAC/Confirmed).
-* **Distributed Polling via Cloud Tasks:** Offloads polling workers to scheduled Cloud Tasks queues with exponential backoff and jittered retries to protect upstream quota.
-* **Multi-Device Push Dispatcher:** Integrates Firebase Admin SDK with transactional Firestore outbox persistence to deliver deterministic notifications to active client devices.
+<div align="center">
 
-### 3. Edge-First Cloud Architecture
-* **Global Cloudflare V8 Edge CDN:** Routes incoming traffic through Anycast edge nodes, caching static 24-hour train timetable schedules in edge memory.
-* **Resilient Upstream Gateway:** Upstream providers are shielded by adaptive Circuit Breakers (15s reset window) and connection pooling with graceful HTTP/2 to HTTP/1.1 fallback.
+<a href="assets/screenshots/smart-split.jpg"><img src="assets/screenshots/smart-split.jpg" alt="Smart Split Discovery compares a RAC direct ticket with two available legs on the same train" width="320"></a>
 
----
+<br>
 
-## System Architecture
+<em>Example: compare a direct RAC ticket with two available segments on the same train. Tap for the full-size screen.</em>
 
-```
-                    ┌────────────────────────────────────────────────────────┐
-                    │               Client (Mobile / Web)                    │
-                    └───────────────────────────┬────────────────────────────┘
-                                                │
-                                    HTTPS / TLS 1.3 Anycast
-                                                │
-                    ┌───────────────────────────▼────────────────────────────┐
-                    │            Cloudflare Worker (Edge CDN)                │
-                    │   - Edge Cache (caches.default, TTL: 86400s)           │
-                    │   - Sub-200ms cached timetable responses               │
-                    └───────────────────────────┬────────────────────────────┘
-                                                │ Origin Fallback (Cache Miss)
-                                                ▼
-┌────────────────────────────────────────────────────────────────────────────────────────────┐
-│                       Google Cloud Run Backend Microservice                                │
-│                                                                                            │
-│   ┌────────────────────────────────────────────────────────────────────────────────────┐   │
-│   │                         FastAPI Clean Architecture Core                            │   │
-│   │                                                                                    │   │
-│   │   ┌───────────────────────────┐           ┌────────────────────────────────────┐   │   │
-│   │   │   Schedule & Routing API  │           │   Availability & Watch API         │   │   │
-│   │   └─────────────┬─────────────┘           └──────────────────┬─────────────────┘   │   │
-│   │                 │                                            │                     │   │
-│   │   ┌─────────────▼─────────────────────────┐       ┌──────────▼─────────────────┐   │   │
-│   │   │  Intra-Train Berth Stitching Engine   │       │ Autonomous Watch Dispatch  │   │   │
-│   │   │  - Junction Anchor Pruning            │       │ - State Evaluation Engine  │   │   │
-│   │   │  - PRS Multi-Day Date Math            │       │ - FCM Notification Outbox  │   │   │
-│   │   │  - Interval Scheduling Graph          │       │ - Owner-Scoped Policies    │   │   │
-│   │   └─────────────┬─────────────────────────┘       └──────────┬─────────────────┘   │   │
-│   │                 │ Singleflight & Bounded Semaphore           │                     │   │
-│   │   ┌─────────────▼────────────────────────────────────────────▼─────────────────┐   │   │
-│   │   │               Resilience Layer (Circuit Breaker & HTTP/2 Pool)             │   │   │
-│   │   └─────────────────────────────────────┬──────────────────────────────────────┘   │   │
-│   └─────────────────────────────────────────┼──────────────────────────────────────────┘   │
-└─────────────────────────────────────────────┼──────────────────────────────────────────────┘
-                                              │
-                      ┌───────────────────────┴───────────────────────┐
-                      ▼                                               ▼
-         ┌─────────────────────────┐                     ┌─────────────────────────┐
-         │ Google Cloud Firestore  │                     │ Google Cloud Tasks      │
-         │ (Watches & Devices)     │                     │ (Job Queue & Retries)   │
-         └─────────────────────────┘                     └─────────────────────────┘
-```
+</div>
 
----
+## What you can do
 
-## Algorithmic Deep-Dive: Junction Anchor Pruning
+- **Search a journey in one place.** Enter stations, date, class, and quota to see matching trains. [View search](assets/screenshots/search.jpg).
+- **Check the current seat picture.** See available, RAC, or waitlisted status where the provider returns it, alongside fares and journey details.
+- **Look beyond the direct ticket.** Smart Split Discovery compares a direct result with possible consecutive segments on the same train. [View comparison](assets/screenshots/smart-split.jpg).
+- **Explore another quota or boarding option.** When available, TrainWatch can show an origin-quota alternative and explain the boarding point to select. An RAC alternative remains RAC. [View example](assets/screenshots/origin-quota.jpg).
+- **Understand the booking steps.** Results name each segment and explain how to complete the booking on IRCTC. TrainWatch does not sell or issue tickets. [View guide](assets/screenshots/booking-guide.jpg).
+- **Track available seats.** Set an alert for a selected train, class, and date when available seats drop below your threshold. Pause, edit, check, or delete it in the app. [View alert setup](assets/screenshots/seat-alert-setup.jpg).
+- **Keep the app current.** TrainWatch checks GitHub Releases for a newer APK and offers an in-app update path.
 
-### The Combinatorial Explosion Problem
-A typical Indian express route consists of 25 to 40 intermediate halts. The naive approach of evaluating every possible 2-segment split generates $\binom{N}{2}$ candidate pairs:
+## How it works
 
-$$\binom{30}{2} = \frac{30 \times 29}{2} = 435 \text{ live availability queries per train}$$
+1. **Search.** Choose your route, date, class, and quota.
+2. **Compare.** Open a train to inspect its direct status and any suggested same-train alternative, including the fare and booking instructions.
+3. **Decide and track.** Verify the option in IRCTC before booking. If you want to watch available seats, set an alert and allow notifications.
 
-Executing 435 upstream HTTP calls per search triggers immediate upstream rate-limiting, introduces 15–20 seconds of latency, and surfaces operationally absurd transfers (e.g., forcing a passenger to swap berths at 3:15 AM during a 60-second halt).
+## Get started on Android
 
-### The Junction Anchor Solution
-TrainWatch introduces **Junction Anchor Pruning**:
-1. Station topology is indexed against Indian Railways divisional hierarchies and operational halt durations.
-2. Transfer candidate stations are filtered to high-capacity anchor nodes ($H_{halt} \ge 10\text{ mins}$, major railway junction classification).
-3. The candidate search space collapses from 435 combinations down to **6–10 parallel queries** (**91.4% reduction in upstream queries**).
-4. Each anchor evaluates contiguous interval overlap:
+1. Open the [latest TrainWatch release](https://github.com/jashwanth-cse/TrainWatch/releases/latest) on your Android phone and download the `.apk` under **Assets**.
+2. Open the downloaded file. If Android asks, allow your browser or file manager to **install unknown apps** for this installation.
+3. Open TrainWatch. An anonymous app session starts automatically; no Google sign-in is needed.
+4. Search a journey. Allow notifications only if you want seat alerts.
 
-$$\text{Condition: } \text{Interval}_1[\text{Origin} \to \text{Anchor}] \cap \text{Interval}_2[\text{Anchor} \to \text{Destination}] = \emptyset \quad \land \quad \text{Status}_1 = \text{AVL} \land \text{Status}_2 = \text{AVL}$$
+The published APK targets **64-bit ARM Android devices**. It needs an internet connection for search, current availability, smart routes, and alert sync. Expo SDK 58 supports Android 7 and newer; this release has been verified on Android 16, while compatibility on older devices may vary. There is no public iOS release or Play Store listing. Install updates over the existing app to retain local app data.
 
----
+## Pricing
 
-## Empirical Edge-Caching Benchmarks
+TrainWatch is **free to use**. There are no paid plans, trials, or ads in the current app.
 
-Benchmarked live across 5 flagship routes on Cloudflare Anycast Edge (`https://trains.jashh.me`) fronting Google Cloud Run:
+## Screenshots
 
-| Train Number | Train Name | Route Stops | Cold Cache (MISS) | Warm Edge (HIT) | Latency Speedup | Cloudflare Cache Status |
-| :---: | :--- | :---: | :---: | :---: | :---: | :---: |
-| **20628** | NCJ-MS Vande Bharat Exp | 9 | 1,681.78 ms | **150.85 ms** | **8.7x faster** | `CF-Cache: HIT` |
-| **16340** | NCJ-LTT Express | 39 | 823.16 ms | **193.32 ms** | **4.3x faster** | `CF-Cache: HIT` |
-| **17236** | NCJ-SMVB Express | 15 | 1,241.79 ms | **246.60 ms** | **5.0x faster** | `CF-Cache: HIT` |
-| **16354** | NCJ-KCG Express | 28 | 1,229.17 ms | **214.18 ms** | **5.7x faster** | `CF-Cache: HIT` |
-| **17070** | CAPE-HYB Express | 36 | 1,121.71 ms | **187.63 ms** | **6.0x faster** | `CF-Cache: HIT` |
-| **AVERAGE** | **Consolidated Metrics** | **-** | **1,219.52 ms** | **198.52 ms** | **6.1x faster** | **100% Origin Offload** |
+Click any screen to see its original resolution.
+
+| Search and compare | Booking guidance | Seat alerts |
+| :---: | :---: | :---: |
+| [<img src="assets/screenshots/search.jpg" alt="Search by route, date, class and quota" width="225">](assets/screenshots/search.jpg) | [<img src="assets/screenshots/smart-split.jpg" alt="Compare direct and same-train split options" width="225">](assets/screenshots/smart-split.jpg) | [<img src="assets/screenshots/seat-alert-setup.jpg" alt="Choose an available-seat alert threshold" width="225">](assets/screenshots/seat-alert-setup.jpg) |
+| Choose your journey | Compare direct and split options | Set an availability threshold |
+| [<img src="assets/screenshots/origin-quota.jpg" alt="Origin quota alternative" width="225">](assets/screenshots/origin-quota.jpg) | [<img src="assets/screenshots/booking-guide.jpg" alt="IRCTC booking instructions" width="225">](assets/screenshots/booking-guide.jpg) | [<img src="assets/screenshots/my-seat-alerts.jpg" alt="Manage an active seat alert" width="225">](assets/screenshots/my-seat-alerts.jpg) |
+| Explore another quota option | Follow the booking instructions | Manage an active alert |
+
+## Roadmap and feedback
+
+**Shipped:** Android APK, train search, current availability, same-train Smart Split Discovery, booking guidance, available-seat alerts, and in-app update checks.
+
+**In progress:** No public feature commitment has been announced.
+
+**Planned:** Requests are being collected before a dated roadmap is published. Tell us what would make TrainWatch more useful through a [feature request](https://github.com/jashwanth-cse/TrainWatch/issues/new/choose).
+
+## Support
+
+- **Bug or app problem:** [Open a bug report](https://github.com/jashwanth-cse/TrainWatch/issues/new/choose). Please omit PNRs, phone numbers, tokens, and other private data.
+- **Feature idea:** [Open a feature request](https://github.com/jashwanth-cse/TrainWatch/issues/new/choose).
+- **How to use the app:** [User guide](docs/USER_GUIDE.md).
+- **Private security report:** [Security policy](SECURITY.md).
+- **Email:** [26jashwanth@gmail.com](mailto:26jashwanth@gmail.com).
+
+GitHub Discussions is not enabled yet. Issues and email are the current feedback channels.
+
+## Questions people ask
+
+<details><summary>Does TrainWatch book or guarantee a seat?</summary>
+
+No. It discovers and explains possible options. Availability can change before you book, and an RAC result is not a confirmed berth. Complete and verify every booking through IRCTC.
+
+</details>
+
+<details><summary>Do I need an account?</summary>
+
+The app starts an anonymous Firebase session so alerts can be associated with your installation. Google sign-in is not required in the current Android flow.
+
+</details>
+
+<details><summary>What data does the app use?</summary>
+
+Journey searches go to train-data services. Seat alerts use an anonymous user ID, journey and alert details, and a device push token. Microsoft Clarity is integrated for app analytics. Read the [Privacy Policy](docs/PRIVACY_POLICY.md) for details.
+
+</details>
+
+<details><summary>How are app requests protected?</summary>
+
+Protected backend routes check Firebase identity and Firebase App Check tokens. These checks reduce unauthorized access; they do not make an installed app tamper-proof. See [security reporting](SECURITY.md) if you find a vulnerability.
+
+</details>
+
+<details><summary>Does it work offline?</summary>
+
+No. Search, current availability, smart-route discovery, and alert updates need a network connection. Previously viewed data can become stale.
+
+</details>
+
+<details><summary>Can I use or redistribute the source code?</summary>
+
+This is a **source-available showcase repository**, not an open-source project. The TrainWatch code and app are proprietary. See the [license](LICENSE) for permitted use of the official APK and source restrictions.
+
+</details>
+
+## License and legal
+
+**Proprietary software. All rights reserved.** See the [TrainWatch license](LICENSE), [Terms of Service](docs/TERMS_OF_SERVICE.md), and [Privacy Policy](docs/PRIVACY_POLICY.md). Third-party components remain under their own licenses. TrainWatch is an independent planning tool and is not an official IRCTC or Indian Railways app.
 
 ---
 
-## Technology Stack
+<div align="center">
 
-| Domain | Technology / Library | Architectural Role |
-| :--- | :--- | :--- |
-| **Runtime & Language** | Python 3.11 / 3.13 | High-throughput asynchronous backend service |
-| **Web Framework** | FastAPI, Uvicorn | Non-blocking ASGI framework with strict typing |
-| **Edge CDN & Proxy** | Cloudflare Workers (V8) | Anycast reverse proxy and 24h edge response cache |
-| **Cloud Hosting** | Google Cloud Run | Serverless container runtime in `asia-south1` |
-| **Database** | Google Cloud Firestore | Owner-scoped persistence for watches and devices |
-| **Task Queue** | Google Cloud Tasks | Bounded asynchronous watch scheduling and retries |
-| **Notifications** | Firebase Cloud Messaging (FCM) | Cross-platform transactional push alert delivery |
-| **Networking & HTTP** | HTTPX (HTTP/2), H2 | Async connection pooling with persistent keep-alive |
-| **Resilience** | Circuit Breaker, Singleflight | Upstream outage isolation and herd suppression |
-| **Tooling & Packaging** | Docker, `uv` Package Manager | Reproducible container builds and dependency locks |
+[Download the latest APK](https://github.com/jashwanth-cse/TrainWatch/releases/latest) · [User guide](docs/USER_GUIDE.md) · [Contact](mailto:26jashwanth@gmail.com)
 
----
+Built by Jashwanth J.
 
-## API Reference
-
-### 1. Train Route Schedule
-```http
-GET /api/v1/trains/{train_no}/schedule
-```
-* **Description:** Retrieves normalized chronological timetable, halt durations, cumulative distances, and day indicators.
-* **Cache Header:** `Cache-Control: public, max-age=86400, stale-while-revalidate=3600`
-* **Response (Sample 200 OK):**
-```json
-{
-  "success": true,
-  "message": "Train schedule retrieved successfully",
-  "data": {
-    "train_no": "20628",
-    "train_name": "NCJ MS VB EXP",
-    "total_stops": 9,
-    "total_duration_minutes": 525,
-    "schedule": [
-      {
-        "stop_number": 1,
-        "station_name": "NAGERCOIL JN",
-        "station_code": "NCJ",
-        "arrival_time": "14:20",
-        "departure_time": "14:20",
-        "halt_minutes": 0,
-        "day": 1,
-        "distance_from_origin_km": 0
-      },
-      {
-        "stop_number": 2,
-        "station_name": "TIRUNELVELI JN",
-        "station_code": "TEN",
-        "arrival_time": "15:13",
-        "departure_time": "15:15",
-        "halt_minutes": 2,
-        "day": 1,
-        "distance_from_origin_km": 74
-      }
-    ]
-  }
-}
-```
-
-### 2. Live Train Availability
-```http
-POST /api/v1/trains/availability
-```
-* **Body:**
-```json
-{
-  "trainNo": "12661",
-  "source": "MS",
-  "destination": "SCT",
-  "travelClass": "SL",
-  "date": "15-11-2026",
-  "quota": "GN"
-}
-```
-
-### 3. Create Seat Availability Watch
-```http
-POST /api/v1/watches
-Authorization: Bearer <Firebase_ID_Token>
-```
-* **Body:**
-<!-- coderabbit-ai-generated:v1 -->
-
-<!-- coderabbit-ai-generated-section:v1:6b06e630718594e92c376ba6526e10530fe0be389135ab2bf08c6acd038680d9 -->
-
-```json
-{
-  "train_number": "12661",
-  "source": "MS",
-  "destination": "SCT",
-  "travel_class": "SL",
-  "journey_date": "2026-11-15",
-  "condition": {
-    "kind": "reaches_threshold",
-    "target_status": "RAC",
-    "maximum_position": 50
-  }
-}
-```
-
-<!-- /coderabbit-ai-generated:v1 -->
-
----
-
-## Local Development & Verification
-
-### Prerequisites
-* Python 3.11+ or Python 3.13
-* `uv` package manager (`curl -LsSf https://astral.sh/uv/install.sh | sh`)
-
-### Setup & Installation
-```bash
-# Clone the repository
-git clone https://github.com/jashwanth-cse/TrainWatch.git
-cd TrainWatch/backend
-
-# Synchronize dependencies with uv
-uv sync --extra dev --locked
-```
-
-### Running Test Suite & Quality Gates
-```bash
-# Execute unit and integration test suite
-uv run pytest -v
-
-# Run type checker
-uv run mypy src tests
-
-# Run linter and formatter validation
-uv run ruff check .
-uv run ruff format --check .
-```
-
-### Running Local Development Server
-```bash
-uv run uvicorn trainwatch.main:app --reload --port 8080
-```
-* Health check: `http://localhost:8080/health` (Returns `{"status": "healthy"}`)
-
----
-
-## Security & Production Readiness
-
-* **Environment Isolation:** Zero credentials or service-account JSON files committed to source control; configuration is loaded dynamically via environment parameters.
-* **Schema Protection:** OpenAPI and Swagger documentation endpoints (`/docs`, `/redoc`, `/openapi.json`) automatically evaluate to `404 Not Found` in production environments unless explicitly enabled by administrative configuration.
-* **Defensive Input Sanitization:** Train numbers, station codes, and booking dates pass strict regex sanitization prior to execution, rejecting path traversal or SQL/NoSQL injection payloads.
-
----
-
-<p align="center">
-  Built with clean software engineering principles.
-</p>
+</div>
