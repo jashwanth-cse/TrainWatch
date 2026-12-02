@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 import { Stack, usePathname, useRouter } from 'expo-router';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import Constants from 'expo-constants';
@@ -44,6 +45,42 @@ const AppContent: React.FC = () => {
   const [showSplash, setShowSplash] = useState(true);
   const handleAnimationComplete = useCallback(() => setShowSplash(false), []);
   const handledNotificationIdsRef = useRef<Set<string>>(new Set());
+  const lastNotificationSyncRef = useRef(0);
+  const notificationSyncInFlightRef = useRef(false);
+
+  useEffect(() => {
+    if (!user?.uid) return;
+    let active = true;
+    const syncToken = async () => {
+      if (
+        !active ||
+        notificationSyncInFlightRef.current ||
+        Date.now() - lastNotificationSyncRef.current < 10 * 60 * 1000
+      ) return;
+      notificationSyncInFlightRef.current = true;
+      try {
+        if (!(await checkNotificationPermission())) return;
+        const result = await requestNotificationPermissionsAndRegisterDevice();
+        if (result.token && !result.error) {
+          lastNotificationSyncRef.current = Date.now();
+        } else if (result.error) {
+          console.warn('[Notifications] Device registration needs retry:', result.error);
+        }
+      } catch (error) {
+        console.warn('[Notifications] Device registration needs retry:', error);
+      } finally {
+        notificationSyncInFlightRef.current = false;
+      }
+    };
+    void syncToken();
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void syncToken();
+    });
+    return () => {
+      active = false;
+      subscription.remove();
+    };
+  }, [user?.uid]);
 
   useEffect(() => {
     if (user?.uid) {
@@ -206,13 +243,6 @@ export default function RootLayout() {
     analyticsService.initialize();
     const unsubscribe = initBackendWarmup();
     initializeNotificationChannel().catch(() => {});
-    checkNotificationPermission()
-      .then((granted) => {
-        if (granted) {
-          requestNotificationPermissionsAndRegisterDevice().catch(() => {});
-        }
-      })
-      .catch(() => {});
     return unsubscribe;
   }, []);
 

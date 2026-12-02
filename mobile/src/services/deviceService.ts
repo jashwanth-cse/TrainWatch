@@ -46,9 +46,10 @@ export async function registerDeviceToken(
       await authService.setFcmToken(fcmToken);
       return true;
     }
+    console.warn('[Notifications] Device token registration failed with HTTP', res.status);
     return false;
   } catch {
-    // Fail silently on network errors so app experience is uninterrupted
+    console.warn('[Notifications] Device token registration failed before the backend responded.');
     return false;
   }
 }

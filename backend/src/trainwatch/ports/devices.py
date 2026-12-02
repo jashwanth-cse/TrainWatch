@@ -22,6 +22,6 @@ class DeviceRepository(Protocol):
         """Mark a device inactive or delete registration."""
         ...
 
-    async def deactivate_token(self, fcm_token: str) -> int:
-        """Deactivate any device records referencing an invalid/unregistered token."""
+    async def deactivate_token(self, fcm_token: str, user_id: str) -> int:
+        """Deactivate this owner's records for an invalid/unregistered token."""
         ...

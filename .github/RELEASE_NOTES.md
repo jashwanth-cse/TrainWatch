@@ -1,5 +1,5 @@
-What's New in TrainWatch v2.6.1
+What's New in TrainWatch v2.6.2
 
-- Microsoft Clarity: Startup screen views and events are now sent after a Clarity session starts, so early activity is recorded reliably.
-- Analytics Diagnostics: Clarity initialization and event failures are visible in device logs, making missing configuration and native SDK issues easier to identify.
-- Secure Access: Smart Routes and Seat Alerts continue to use Firebase App Check and anonymous authentication.
+- Seat Alerts: Push token registration now retries after sign-in and when the app returns to the foreground, so an in-place update can recover from a temporary registration failure.
+- Alert Delivery: The backend waits briefly for a device token instead of discarding an alert before a phone registers. Invalid FCM tokens are deactivated when Firebase rejects them.
+- Microsoft Clarity: Clarity works when your network allows its service domains. If you use an ad-blocking DNS service, allow `www.clarity.ms`, `r.clarity.ms`, and `apps.report.clarity.ms` to see analytics.

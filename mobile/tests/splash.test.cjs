@@ -53,6 +53,7 @@ function fixture() {
   }
   const native = {
     View: 'View', Text: 'Text', Image: 'Image', ActivityIndicator: 'ActivityIndicator',
+    AppState: { addEventListener: () => ({ remove: () => {} }) },
     StyleSheet: { create: (styles) => styles },
     Dimensions: { get: () => ({ width: 390 }) },
     Animated: {

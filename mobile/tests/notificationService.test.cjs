@@ -67,6 +67,7 @@ function loadNotificationService({
       registerDeviceToken: async (token, plat) => {
         registeredToken = token;
         registeredPlatform = plat;
+        if (registerSuccess) savedAuthToken = token;
         return registerSuccess;
       },
     },
