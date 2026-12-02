@@ -102,7 +102,7 @@ def test_deployment_and_rollback_scripts_exist() -> None:
 
     deploy_content = deploy_sh.read_text(encoding="utf-8")
     assert "gcloud run deploy" in deploy_content
-    assert "/healthz" in deploy_content
+    assert "/api/v1/health/live" in deploy_content
 
     rollback_content = rollback_sh.read_text(encoding="utf-8")
     assert "gcloud run services update-traffic" in rollback_content

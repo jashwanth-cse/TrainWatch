@@ -29,6 +29,9 @@ class AppSettings:
     auth_attempts_per_minute: int = 600
     project_id: str = ""
     firestore_database_id: str = "(default)"
+    scheduler_service_account: str = ""
+    scheduler_oidc_audience: str = ""
+    app_check_allowed_app_ids: tuple[str, ...] = ()
 
     @classmethod
     def from_environment(cls) -> AppSettings:
@@ -77,6 +80,13 @@ class AppSettings:
         firestore_database_id = (
             os.getenv("FIRESTORE_DATABASE_ID", "(default)").strip() or "(default)"
         )
+        scheduler_service_account = os.getenv("SCHEDULER_SERVICE_ACCOUNT", "").strip()
+        scheduler_oidc_audience = os.getenv("SCHEDULER_OIDC_AUDIENCE", "").strip()
+        app_check_allowed_app_ids = tuple(
+            value.strip()
+            for value in os.getenv("APP_CHECK_ALLOWED_APP_IDS", "").split(",")
+            if value.strip()
+        )
 
         if app_env not in _APP_ENVIRONMENTS:
             raise ValueError("APP_ENV must be one of: local, test, staging, production")
@@ -99,4 +109,7 @@ class AppSettings:
             auth_attempts_per_minute=auth_attempts_per_minute,
             project_id=project_id,
             firestore_database_id=firestore_database_id,
+            scheduler_service_account=scheduler_service_account,
+            scheduler_oidc_audience=scheduler_oidc_audience,
+            app_check_allowed_app_ids=app_check_allowed_app_ids,
         )

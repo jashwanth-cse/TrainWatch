@@ -264,10 +264,10 @@ def test_api_error_retains_only_explicit_safe_fields() -> None:
 
 
 @pytest.mark.anyio
-async def test_production_verifier_accepts_device_session_token() -> None:
+async def test_production_verifier_rejects_device_session_token() -> None:
     verifier = ProductionTokenVerifier()
-    user = await verifier.verify("tw_123456_abcdef")
-    assert user.uid == "tw_123456_abcdef"
+    with pytest.raises(TokenVerificationError):
+        await verifier.verify("tw_123456_abcdef")
 
 
 @pytest.mark.anyio

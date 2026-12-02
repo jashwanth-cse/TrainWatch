@@ -7,10 +7,11 @@
 set -euo pipefail
 
 PROJECT_ID="${GOOGLE_CLOUD_PROJECT:-trainwatch-staging-placeholder}"
+APP_CHECK_ALLOWED_APP_IDS="${APP_CHECK_ALLOWED_APP_IDS:?Set the Firebase Android App ID before deploying staging}"
 REGION="${GOOGLE_CLOUD_REGION:-asia-south1}"
 SERVICE_NAME="${SERVICE_NAME:-trainwatch-api-staging}"
 IMAGE_TAG="${IMAGE_TAG:-staging-latest}"
-IMAGE_URI="${REGION}-docker.pkg.dev/${PROJECT_ID}/trainwatch/backend:${IMAGE_TAG}"
+IMAGE_URI="${IMAGE_URI:-${REGION}-docker.pkg.dev/${PROJECT_ID}/cloud-run-source-deploy/${SERVICE_NAME}:${IMAGE_TAG}}"
 REVISION_TAG="smoke-$(date +%s)-$$"
 
 echo "=================================================="
@@ -43,7 +44,7 @@ gcloud run deploy "${SERVICE_NAME}" \
   --max-instances="3" \
   --cpu="1" \
   --memory="512Mi" \
-  --update-env-vars="APP_ENV=staging,LOG_LEVEL=INFO,ENABLE_RATE_LIMITER=true" \
+  --update-env-vars="APP_ENV=staging,LOG_LEVEL=INFO,ENABLE_RATE_LIMITER=true,APP_CHECK_ALLOWED_APP_IDS=${APP_CHECK_ALLOWED_APP_IDS}" \
   --quiet
 
 # 3. Identify the exact tagged revision and its URL. Avoid latestReadyRevisionName,
@@ -68,7 +69,10 @@ REVISION_URL="${TARGET[1]}"
 echo "[3/4] Probing tagged revision ${REVISION_NAME}..."
 
 # 4. Only the tested revision receives traffic after a successful health probe.
-if ! HTTP_STATUS="$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{http_code}' "${REVISION_URL}/healthz")" || [[ "${HTTP_STATUS}" != "200" ]]; then
+DEPLOY_ID_TOKEN="$(gcloud auth print-identity-token)"
+if ! HTTP_STATUS="$(curl --silent --show-error --max-time 30 -o /dev/null -w '%{http_code}' \
+  --header "Authorization: Bearer ${DEPLOY_ID_TOKEN}" \
+  "${REVISION_URL}/api/v1/health/live")" || [[ "${HTTP_STATUS}" != "200" ]]; then
   echo "Health probe failed for ${REVISION_NAME}; traffic was not changed." >&2
   exit 1
 fi
@@ -76,5 +80,10 @@ echo "[4/4] Shifting traffic to ${REVISION_NAME}..."
 gcloud run services update-traffic "${SERVICE_NAME}" \
   --region="${REGION}" \
   --to-revisions="${REVISION_NAME}=100" \
+  --quiet
+gcloud run services add-iam-policy-binding "${SERVICE_NAME}" \
+  --region="${REGION}" \
+  --member="allUsers" \
+  --role="roles/run.invoker" \
   --quiet
 echo "Deployment succeeded."

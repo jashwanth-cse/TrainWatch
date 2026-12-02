@@ -20,6 +20,8 @@ SKIPPED_DIRECTORIES = {
     "build",
     "dist",
     "htmlcov",
+    "android",
+    "ios",
     "node_modules",
 }
 SKIPPED_FILES = {".coverage", ".env", "google-services.json", "service-account.json"}

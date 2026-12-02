@@ -46,6 +46,12 @@ function loadSmartRouteService(mockFetch, mockStorage = new Map()) {
   };
 
   const modules = {
+    './apiCredentials': {
+      getApiCredentials: async () => ({
+        Authorization: 'Bearer firebase-test-token',
+        'X-Firebase-AppCheck': 'app-check-test-token',
+      }),
+    },
     '@react-native-async-storage/async-storage': asyncStorageMock,
     './trainService': {
       getTransportApiBaseUrl: () => 'https://test-api.trainwatch.app',
@@ -1175,6 +1181,12 @@ test('SmartRoutesScreen prefers live server direct_fare (372) over stale route p
       }
       if (name === '../utils/errorUtils') return { sanitizeError: (e) => ({ userMessage: String(e) }) };
       if (name === './stationService') return { registerStationNames: () => {} };
+      if (name === './apiCredentials') return {
+        getApiCredentials: async () => ({
+          Authorization: 'Bearer firebase-test-token',
+          'X-Firebase-AppCheck': 'app-check-test-token',
+        }),
+      };
       return require(name);
     },
     fetch: async () => ({

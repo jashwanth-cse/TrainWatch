@@ -30,11 +30,21 @@ function loadAuthService(storageMap = new Map()) {
   };
 
   const exports = {};
+  let firebaseUid = 'firebase-user-1';
   vm.runInNewContext(outputText, {
     exports,
     require(name) {
       if (name === '@react-native-async-storage/async-storage') {
         return storage;
+      }
+      if (name === './apiCredentials') {
+        return { getFirebaseUser: async () => ({ uid: firebaseUid }) };
+      }
+      if (name === './firebaseClient') {
+        return { getFirebaseAuth: () => ({}) };
+      }
+      if (name === 'firebase/auth') {
+        return { signOut: async () => { firebaseUid = 'firebase-user-2'; } };
       }
       return require(name);
     },
@@ -48,10 +58,10 @@ test('initial startup generates and persists a unique device identifier', async 
   const session = await authService.loadPersistedSession();
 
   assert.ok(session);
-  assert.ok(session.uid.startsWith('tw_'));
+  assert.equal(session.uid, 'firebase-user-1');
   assert.equal(session.displayName, 'Traveler');
   assert.ok(storageMap.has('@trainwatch_device_id'));
-  assert.equal(storageMap.get('@trainwatch_device_id'), session.uid);
+  assert.ok(storageMap.get('@trainwatch_device_id').startsWith('tw_'));
 });
 
 test('subsequent startups preserve the existing device identifier', async () => {
@@ -59,7 +69,7 @@ test('subsequent startups preserve the existing device identifier', async () => 
   const { authService } = loadAuthService(storageMap);
 
   const session = await authService.loadPersistedSession();
-  assert.equal(session.uid, 'tw_existing_device_123');
+  assert.equal(session.uid, 'firebase-user-1');
 
   const deviceId = await authService.getDeviceId();
   assert.equal(deviceId, 'tw_existing_device_123');
@@ -85,6 +95,6 @@ test('signOut / session reset generates a new device identity', async () => {
   await authService.signOut();
   const newProfile = authService.getCurrentUser();
 
-  assert.ok(newProfile.uid !== 'tw_initial_id');
-  assert.ok(newProfile.uid.startsWith('tw_'));
+  assert.equal(newProfile.uid, 'firebase-user-2');
+  assert.notEqual(await authService.getDeviceId(), 'tw_initial_id');
 });

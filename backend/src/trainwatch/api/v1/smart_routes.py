@@ -8,12 +8,21 @@ from typing import Annotated, cast
 from fastapi import APIRouter, Depends, Request, status
 from pydantic import BaseModel, Field
 
+from trainwatch.api.app_check import require_app_check
 from trainwatch.api.errors import ApiError
 from trainwatch.config import AppSettings
 from trainwatch.domain.smart_routes import SmartRouteQuery, SmartRouteResult
 from trainwatch.services.smart_routing_engine import SmartRoutingEngine
 
 router = APIRouter(prefix="/trains", tags=["smart-routes"])
+
+
+async def require_smart_route_user(request: Request) -> None:
+    """Identify the caller before permitting an expensive route search."""
+    if request.app.state.settings.app_env in {"staging", "production"}:
+        await request.app.state.current_user_dependency(
+            request=request, authorization=request.headers.get("authorization")
+        )
 
 
 class SmartRoutesRequestPayload(BaseModel):
@@ -186,6 +195,7 @@ def get_smart_routing_engine(request: Request) -> SmartRoutingEngine:
 
 @router.post(
     "/smart-routes",
+    dependencies=[Depends(require_app_check), Depends(require_smart_route_user)],
     response_model=SmartRoutesResponse,
     status_code=status.HTTP_200_OK,
     summary="Discover confirmed multi-leg berth splitting solutions for a train journey",

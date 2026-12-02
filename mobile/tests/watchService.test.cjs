@@ -31,6 +31,12 @@ function loadWatchService(mockFetch, mockDeviceId = 'tw_test_device_123') {
 
   const exports = {};
   const modules = {
+    './apiCredentials': {
+      getApiCredentials: async () => ({
+        Authorization: 'Bearer firebase-test-token',
+        'X-Firebase-AppCheck': 'app-check-test-token',
+      }),
+    },
     './authService': {
       authService: {
         getDeviceId: async () => mockDeviceId,
@@ -65,7 +71,7 @@ test('normalizeDateToIso formats dates to YYYY-MM-DD correctly', () => {
   assert.equal(normalizeDateToIso('2026-11-15'), '2026-11-15');
 });
 
-test('createWatch posts correct body with device auth header', async () => {
+test('createWatch posts Firebase identity and App Check headers', async () => {
   let capturedUrl = '';
   let capturedOptions = null;
 
@@ -100,7 +106,8 @@ test('createWatch posts correct body with device auth header', async () => {
 
   assert.equal(capturedUrl, 'https://test-api.trainwatch.app/api/v1/watches');
   assert.equal(capturedOptions.method, 'POST');
-  assert.equal(capturedOptions.headers.Authorization, 'Bearer tw_test_device_123');
+  assert.equal(capturedOptions.headers.Authorization, 'Bearer firebase-test-token');
+  assert.equal(capturedOptions.headers['X-Firebase-AppCheck'], 'app-check-test-token');
 
   const parsedBody = JSON.parse(capturedOptions.body);
   assert.equal(parsedBody.train_number, '12661');

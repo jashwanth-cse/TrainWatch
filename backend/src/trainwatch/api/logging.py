@@ -14,6 +14,8 @@ from fastapi import Request, Response
 _SENSITIVE_HEADERS = frozenset(
     {
         "authorization",
+        "x-firebase-appcheck",
+        "x-serverless-authorization",
         "cookie",
         "set-cookie",
         "x-internal-token",

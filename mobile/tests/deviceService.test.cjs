@@ -20,6 +20,12 @@ function loadDeviceService(mockFetch, mockDeviceId = 'device_xyz_789', apiUrl = 
   const exports = {};
   let savedFcm = null;
   const modules = {
+    './apiCredentials': {
+      getApiCredentials: async () => ({
+        Authorization: 'Bearer firebase-test-token',
+        'X-Firebase-AppCheck': 'app-check-test-token',
+      }),
+    },
     './authService': {
       authService: {
         getDeviceId: async () => mockDeviceId,
@@ -43,7 +49,7 @@ function loadDeviceService(mockFetch, mockDeviceId = 'device_xyz_789', apiUrl = 
   return { exports, getSavedFcm: () => savedFcm };
 }
 
-test('registerDeviceToken sends PUT request with device auth header and token payload', async () => {
+test('registerDeviceToken sends PUT request with Firebase credentials and token payload', async () => {
   let capturedUrl = '';
   let capturedOptions = null;
 
@@ -63,7 +69,8 @@ test('registerDeviceToken sends PUT request with device auth header and token pa
   assert.equal(success, true);
   assert.equal(capturedUrl, 'https://api.trainwatch.app/api/v1/devices/device_xyz_789');
   assert.equal(capturedOptions.method, 'PUT');
-  assert.equal(capturedOptions.headers.Authorization, 'Bearer device_xyz_789');
+  assert.equal(capturedOptions.headers.Authorization, 'Bearer firebase-test-token');
+  assert.equal(capturedOptions.headers['X-Firebase-AppCheck'], 'app-check-test-token');
   const body = JSON.parse(capturedOptions.body);
   assert.equal(body.fcm_token, 'fcm_token_sample_123');
   assert.equal(body.platform, 'android');
@@ -102,5 +109,6 @@ test('revokeDeviceToken sends DELETE request to device endpoint', async () => {
   assert.equal(success, true);
   assert.equal(capturedUrl, 'https://api.trainwatch.app/api/v1/devices/device_xyz_789');
   assert.equal(capturedOptions.method, 'DELETE');
-  assert.equal(capturedOptions.headers.Authorization, 'Bearer device_xyz_789');
+  assert.equal(capturedOptions.headers.Authorization, 'Bearer firebase-test-token');
+  assert.equal(capturedOptions.headers['X-Firebase-AppCheck'], 'app-check-test-token');
 });
