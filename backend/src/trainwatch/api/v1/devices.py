@@ -9,12 +9,13 @@ from typing import Annotated, cast
 from fastapi import APIRouter, Depends, Header, Request, status
 from pydantic import BaseModel, Field
 
+from trainwatch.api.app_check import require_app_check
 from trainwatch.api.errors import ApiError
 from trainwatch.domain.notifications import DevicePlatform, DeviceRecord
 from trainwatch.ports.devices import DeviceRepository
 from trainwatch.ports.identity import AuthenticatedUser
 
-router = APIRouter(prefix="/devices", tags=["devices"])
+router = APIRouter(prefix="/devices", tags=["devices"], dependencies=[Depends(require_app_check)])
 
 _VALID_DEVICE_ID = re.compile(r"^[A-Za-z0-9_-]{1,128}$")
 

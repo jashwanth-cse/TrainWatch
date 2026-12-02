@@ -4,6 +4,7 @@
  */
 
 import { authService } from './authService';
+import { getApiCredentials } from './apiCredentials';
 
 export function getDeviceApiBaseUrl(): string {
   const url =
@@ -33,7 +34,7 @@ export async function registerDeviceToken(
       method: 'PUT',
       headers: {
         'Content-Type': 'application/json',
-        Authorization: `Bearer ${deviceId}`,
+        ...(await getApiCredentials()),
       },
       body: JSON.stringify({
         fcm_token: fcmToken.trim(),
@@ -62,7 +63,7 @@ export async function revokeDeviceToken(): Promise<boolean> {
     const res = await fetch(url, {
       method: 'DELETE',
       headers: {
-        Authorization: `Bearer ${deviceId}`,
+        ...(await getApiCredentials()),
       },
     });
 

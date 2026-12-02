@@ -12,7 +12,7 @@ export const isFirebaseConfigured = () =>
 
 export const getFirebaseApp = () => {
   if (!isFirebaseConfigured()) {
-    throw new Error('Google sign-in is not configured for this app.');
+    throw new Error('Firebase is not configured for this app.');
   }
   return getApps().length ? getApp() : initializeApp(config);
 };

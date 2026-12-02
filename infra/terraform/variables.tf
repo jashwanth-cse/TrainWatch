@@ -44,3 +44,8 @@ variable "train_api_base_url" {
   type        = string
   default     = "https://dream-destiny.cloud.run"
 }
+
+variable "app_check_allowed_app_ids" {
+  description = "Comma-separated Firebase App IDs permitted to call the mobile API"
+  type        = string
+}

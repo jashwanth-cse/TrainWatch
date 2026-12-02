@@ -66,14 +66,18 @@ def verify_internal_auth(
     if not expected_val and settings.app_env in {"local", "test"}:
         return
 
-    if x_internal_token and expected_val and x_internal_token == expected_val:
+    if (
+        settings.app_env in {"local", "test"}
+        and x_internal_token
+        and expected_val == x_internal_token
+    ):
         return
 
     bearer_val = ""
     if authorization and authorization.startswith("Bearer "):
         bearer_val = authorization.removeprefix("Bearer ").strip()
 
-    if bearer_val and expected_val and bearer_val == expected_val:
+    if settings.app_env in {"local", "test"} and bearer_val and expected_val == bearer_val:
         return
 
     if bearer_val and bearer_val.count(".") == 2:
@@ -81,23 +85,27 @@ def verify_internal_auth(
             import google.oauth2.id_token
             from google.auth.transport import requests as google_requests
 
+            expected_email = settings.scheduler_service_account or (
+                f"sa-trainwatch-sched-{settings.app_env}@{settings.project_id}.iam.gserviceaccount.com"
+            )
+            host = request.headers.get("host", "")
+            audience = settings.scheduler_oidc_audience or (
+                f"https://{host}" if host.endswith(".run.app") else ""
+            )
+            if not audience or not settings.project_id:
+                raise ValueError("Scheduler identity configuration is incomplete")
             claims = google.oauth2.id_token.verify_oauth2_token(  # type: ignore[no-untyped-call]
                 bearer_val,
                 google_requests.Request(),
+                audience=audience,
             )
             iss = claims.get("iss", "")
             email = str(claims.get("email", "")).lower()
             email_verified = bool(claims.get("email_verified", False))
-            project_id = (settings.project_id or "trainwatch").lower()
-
             if (
                 iss in {"https://accounts.google.com", "accounts.google.com"}
                 and email_verified
-                and (
-                    email.endswith(f"@{project_id}.iam.gserviceaccount.com")
-                    or "trainwatch" in email
-                    or email.startswith("sa-trainwatch-")
-                )
+                and email == expected_email.lower()
             ):
                 return
         except Exception:

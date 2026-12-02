@@ -9,6 +9,7 @@ from uuid import uuid4
 from fastapi import APIRouter, Depends, Header, Request, status
 from pydantic import BaseModel, Field
 
+from trainwatch.api.app_check import require_app_check
 from trainwatch.api.errors import ApiError
 from trainwatch.api.ownership import require_owner
 from trainwatch.domain.alerts import AlertCondition, AlertKind
@@ -17,7 +18,7 @@ from trainwatch.domain.watch import IST, TrainQuery, Watch, WatchStatus, compute
 from trainwatch.ports.identity import AuthenticatedUser
 from trainwatch.ports.watches import WatchRepository
 
-router = APIRouter(prefix="/watches", tags=["watches"])
+router = APIRouter(prefix="/watches", tags=["watches"], dependencies=[Depends(require_app_check)])
 
 
 class AlertConditionPayload(BaseModel):

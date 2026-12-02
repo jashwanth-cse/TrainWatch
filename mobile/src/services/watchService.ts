@@ -1,4 +1,4 @@
-import { authService } from './authService';
+import { getApiCredentials } from './apiCredentials';
 import { getTransportApiBaseUrl } from './trainService';
 import { sanitizeError } from '../utils/errorUtils';
 
@@ -92,9 +92,8 @@ function normalizeWatchRecord(raw: any): WatchRecord {
 
 class WatchService {
   private async getAuthHeader(): Promise<Record<string, string>> {
-    const deviceId = await authService.getDeviceId();
     return {
-      Authorization: `Bearer ${deviceId}`,
+      ...(await getApiCredentials()),
       'Content-Type': 'application/json',
       Accept: 'application/json',
     };

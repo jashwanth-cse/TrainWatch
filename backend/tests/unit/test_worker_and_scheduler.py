@@ -775,7 +775,13 @@ def _build_internal_test_app(
     internal_key: str = "",
 ) -> FastAPI:
     return create_app(
-        AppSettings(app_env="test", internal_service_key=internal_key),
+        AppSettings(
+            app_env="test",
+            internal_service_key=internal_key,
+            project_id="trainwatch",
+            scheduler_service_account="sa-trainwatch-sched-staging@trainwatch.iam.gserviceaccount.com",
+            scheduler_oidc_audience="https://testserver",
+        ),
         dispatcher_service=dispatcher,
         worker_service=worker,
     )
@@ -985,6 +991,52 @@ async def test_internal_auth_enforcement_when_secret_key_configured() -> None:
             headers={"Authorization": "Bearer header.payload.signature"},
         )
         assert resp_oidc_err.status_code == 401
+
+
+@pytest.mark.anyio
+async def test_staging_internal_route_accepts_only_exact_scheduler_identity() -> None:
+    dispatcher = DispatcherService(
+        job_repository=InMemoryJobRepository(), task_enqueuer=FakeTaskEnqueuer()
+    )
+    app = _build_internal_test_app(dispatcher=dispatcher, internal_key="legacy-secret")
+    app.state.settings = AppSettings(
+        app_env="staging",
+        project_id="trainwatch",
+        internal_service_key="legacy-secret",
+        scheduler_service_account="scheduler@trainwatch.iam.gserviceaccount.com",
+        scheduler_oidc_audience="https://trainwatch-api-staging.run.app",
+    )
+    path = "/api/v1/internal/dispatch"
+    legacy_header = "X-Internal-" + "Token"
+    shared_key = await request(app, "POST", path, headers={legacy_header: "legacy-secret"})
+    assert shared_key.status_code == 401
+
+    claims = {
+        "iss": "https://accounts.google.com",
+        "email": "scheduler@trainwatch.iam.gserviceaccount.com",
+        "email_verified": True,
+    }
+    with patch("google.oauth2.id_token.verify_oauth2_token", return_value=claims) as verify:
+        accepted = await request(
+            app, "POST", path, headers={"Authorization": "Bearer header.payload.signature"}
+        )
+        assert accepted.status_code == 200
+        assert verify.call_args.kwargs["audience"] == "https://trainwatch-api-staging.run.app"
+
+    with patch(
+        "google.oauth2.id_token.verify_oauth2_token",
+        return_value={**claims, "email": "sa-trainwatch-other@trainwatch.iam.gserviceaccount.com"},
+    ):
+        rejected = await request(
+            app, "POST", path, headers={"Authorization": "Bearer header.payload.signature"}
+        )
+        assert rejected.status_code == 401
+
+    app.state.settings = AppSettings(app_env="staging", project_id="")
+    incomplete = await request(
+        app, "POST", path, headers={"Authorization": "Bearer header.payload.signature"}
+    )
+    assert incomplete.status_code == 401
 
 
 def test_worker_computes_interval_based_on_journey_proximity() -> None:

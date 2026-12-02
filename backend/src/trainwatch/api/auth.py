@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Callable, Coroutine
 from typing import Annotated, Any
 
@@ -13,7 +12,6 @@ from trainwatch.ports.identity import AuthenticatedUser, TokenVerificationError,
 
 _MAX_AUTHORIZATION_LENGTH = 8192
 _BEARER_CHALLENGE = {"WWW-Authenticate": "Bearer"}
-_DEVICE_TOKEN_PATTERN = re.compile(r"^[A-Za-z0-9_-]{6,128}$")
 
 
 class RejectingTokenVerifier:
@@ -25,12 +23,10 @@ class RejectingTokenVerifier:
 
 
 class ProductionTokenVerifier:
-    """Authenticates device session tokens and Firebase ID tokens."""
+    """Authenticates Firebase ID tokens only."""
 
     async def verify(self, bearer_value: str) -> AuthenticatedUser:
-        """Verify either a device installation token or a Firebase ID token."""
-        if _DEVICE_TOKEN_PATTERN.fullmatch(bearer_value) and "." not in bearer_value:
-            return AuthenticatedUser(uid=bearer_value)
+        """Verify a Firebase ID token and derive its server-verified UID."""
 
         parts = bearer_value.split(".")
         if len(parts) == 3:

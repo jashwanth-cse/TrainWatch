@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { getApiCredentials } from './apiCredentials';
 import { sanitizeError } from '../utils/errorUtils';
 import { registerStationNames } from './stationService';
 
@@ -746,6 +747,7 @@ export async function fetchSmartRoutes(
           headers: {
             'Content-Type': 'application/json',
             Accept: 'application/json',
+            ...(await getApiCredentials()),
           },
           body: JSON.stringify(body),
         });

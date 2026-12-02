@@ -73,3 +73,38 @@ def test_settings_reject_unknown_values(
 
     with pytest.raises(ValueError, match=message):
         AppSettings.from_environment()
+
+
+@pytest.mark.parametrize(
+    ("name", "value", "message"),
+    [
+        ("RATE_LIMIT_PER_MINUTE", "0", "RATE_LIMIT_PER_MINUTE"),
+        ("RATE_LIMIT_PER_MINUTE", "bad", "RATE_LIMIT_PER_MINUTE"),
+        ("AUTH_ATTEMPTS_PER_MINUTE", "0", "AUTH_ATTEMPTS_PER_MINUTE"),
+        ("AUTH_ATTEMPTS_PER_MINUTE", "bad", "AUTH_ATTEMPTS_PER_MINUTE"),
+        ("REQUEST_TIMEOUT_SECONDS", "0", "REQUEST_TIMEOUT_SECONDS"),
+        ("REQUEST_TIMEOUT_SECONDS", "nan", "REQUEST_TIMEOUT_SECONDS"),
+        ("REQUEST_TIMEOUT_SECONDS", "bad", "REQUEST_TIMEOUT_SECONDS"),
+        ("ENABLE_RATE_LIMITER", "bad", "ENABLE_RATE_LIMITER"),
+    ],
+)
+def test_settings_reject_unsafe_limits(
+    monkeypatch: pytest.MonkeyPatch, name: str, value: str, message: str
+) -> None:
+    monkeypatch.setenv(name, value)
+    with pytest.raises(ValueError, match=message):
+        AppSettings.from_environment()
+
+
+def test_settings_read_security_configuration(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("ENABLE_RATE_LIMITER", "false")
+    monkeypatch.setenv("APP_CHECK_ALLOWED_APP_IDS", " android-app , , web-app ")
+    monkeypatch.setenv("SCHEDULER_SERVICE_ACCOUNT", "scheduler@example.test")
+    monkeypatch.setenv("SCHEDULER_OIDC_AUDIENCE", "https://service.run.app")
+    monkeypatch.setenv("INTERNAL_SERVICE_KEY", "local-test-only")
+    settings = AppSettings.from_environment()
+    assert settings.enable_rate_limiter is False
+    assert settings.app_check_allowed_app_ids == ("android-app", "web-app")
+    assert settings.scheduler_service_account == "scheduler@example.test"
+    assert settings.scheduler_oidc_audience == "https://service.run.app"
+    assert settings.internal_service_key == "local-test-only"
