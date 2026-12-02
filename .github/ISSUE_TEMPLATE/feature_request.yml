@@ -1,0 +1,26 @@
+name: Feature request
+description: Suggest an improvement to TrainWatch.
+title: "[Idea] "
+body:
+  - type: markdown
+    attributes:
+      value: "Tell us about the travel problem first. Please avoid personal travel records or account details."
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem are you trying to solve?
+      description: Describe when this happens and what you do today.
+    validations:
+      required: true
+  - type: textarea
+    id: idea
+    attributes:
+      label: What would help?
+      description: A proposed feature or a desired outcome are both useful.
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else?
+      description: Optional examples or constraints, without private data.
