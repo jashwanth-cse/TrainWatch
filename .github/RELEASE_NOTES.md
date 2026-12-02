@@ -1,6 +1,5 @@
-What's New in TrainWatch v2.6.0
+What's New in TrainWatch v2.6.1
 
-- Secure Smart Routes and Seat Alerts: Requests now use Firebase App Check and an anonymous Firebase session. Google sign-in is not required.
-- Backend Access Restored: Fixed the Cloud Run 403 that prevented the app from reaching Smart Routes and Seat Alerts.
-- Reliable Alert Checks: The five-minute Cloud Scheduler job continues to check alerts and send qualifying notifications.
-- Existing Alerts: Alerts created by older app versions continue until they expire. Recreate them in this version to manage them in the app.
+- Microsoft Clarity: Startup screen views and events are now sent after a Clarity session starts, so early activity is recorded reliably.
+- Analytics Diagnostics: Clarity initialization and event failures are visible in device logs, making missing configuration and native SDK issues easier to identify.
+- Secure Access: Smart Routes and Seat Alerts continue to use Firebase App Check and anonymous authentication.

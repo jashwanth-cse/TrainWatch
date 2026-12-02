@@ -9,7 +9,7 @@ function loadAnalyticsService({
   platformOs = 'android',
   clarityNative = { Clarity: {}, ClarityEmitter: {} },
   envProjectId = 'clarity_proj_123',
-  appVersion = '2.6.0',
+  appVersion = '2.6.1',
   mockSdk = null,
 } = {}) {
   const filePath = path.join(__dirname, '../src/services/analyticsService.ts');
@@ -126,7 +126,7 @@ test('ClarityAnalyticsClient initializes once, sets session metadata, and replay
   fake.fireSessionStarted();
   assert.ok(fake.calls.some(([fn, value]) => fn === 'setCurrentScreenName' && value === 'Home'));
   assert.ok(fake.calls.some(([fn, value]) => fn === 'sendCustomEvent' && value === 'app_opened'));
-  assert.ok(fake.calls.some(([fn, k, v]) => fn === 'setCustomTag' && k === 'app_version' && v === '2.6.0'));
+  assert.ok(fake.calls.some(([fn, k, v]) => fn === 'setCustomTag' && k === 'app_version' && v === '2.6.1'));
   assert.ok(fake.calls.some(([fn, k, v]) => fn === 'setCustomTag' && k === 'platform' && v === 'android'));
   assert.ok(fake.calls.some(([fn, uid]) => fn === 'setCustomUserId' && uid === 'uid_abc_999'));
 
@@ -134,7 +134,7 @@ test('ClarityAnalyticsClient initializes once, sets session metadata, and replay
   const beforeReplayCount = fake.calls.length;
   fake.fireSessionStarted('sess_002');
   const replayed = fake.calls.slice(beforeReplayCount);
-  assert.ok(replayed.some(([fn, k, v]) => fn === 'setCustomTag' && k === 'app_version' && v === '2.6.0'));
+  assert.ok(replayed.some(([fn, k, v]) => fn === 'setCustomTag' && k === 'app_version' && v === '2.6.1'));
   assert.ok(replayed.some(([fn, uid]) => fn === 'setCustomUserId' && uid === 'uid_abc_999'));
 });
 
@@ -181,7 +181,7 @@ test('ClarityAnalyticsClient deduplicates screen views and sanitizes event paylo
   const throwingClient = new ClarityAnalyticsClient({
     getPlatformOs: () => 'android',
     getProjectId: () => 'proj_err',
-    getAppVersion: () => '2.6.0',
+    getAppVersion: () => '2.6.1',
     sdk: {
       initialize() {
         // init succeeds
