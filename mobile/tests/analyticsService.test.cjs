@@ -39,6 +39,7 @@ function loadAnalyticsService({
 
   vm.runInNewContext(outputText, {
     exports,
+    console: { warn() {}, info() {} },
     process: {
       env: envProjectId ? { EXPO_PUBLIC_CLARITY_PROJECT_ID: envProjectId } : {},
     },
@@ -106,6 +107,8 @@ test('ClarityAnalyticsClient initializes once, sets session metadata, and replay
   const client = new ClarityAnalyticsClient();
 
   client.setUserId('uid_abc_999');
+  assert.equal(client.trackScreen('/home'), true);
+  assert.equal(client.trackEvent('app_opened'), true);
   assert.equal(client.isInitialized(), false);
   assert.equal(client.initialize(), true);
   assert.equal(client.isInitialized(), true);
@@ -116,8 +119,13 @@ test('ClarityAnalyticsClient initializes once, sets session metadata, and replay
   assert.deepEqual(JSON.parse(JSON.stringify(fake.calls[0])), [
     'initialize',
     'clarity_proj_123',
-    { logLevel: 'None' },
+    { logLevel: 'Warning' },
   ]);
+  assert.equal(fake.calls.some(([fn]) => fn === 'setCustomTag'), false);
+  assert.equal(fake.calls.some(([fn]) => fn === 'sendCustomEvent'), false);
+  fake.fireSessionStarted();
+  assert.ok(fake.calls.some(([fn, value]) => fn === 'setCurrentScreenName' && value === 'Home'));
+  assert.ok(fake.calls.some(([fn, value]) => fn === 'sendCustomEvent' && value === 'app_opened'));
   assert.ok(fake.calls.some(([fn, k, v]) => fn === 'setCustomTag' && k === 'app_version' && v === '2.6.0'));
   assert.ok(fake.calls.some(([fn, k, v]) => fn === 'setCustomTag' && k === 'platform' && v === 'android'));
   assert.ok(fake.calls.some(([fn, uid]) => fn === 'setCustomUserId' && uid === 'uid_abc_999'));
@@ -158,10 +166,11 @@ test('ClarityAnalyticsClient deduplicates screen views and sanitizes event paylo
   assert.equal(client.trackScreen('/results'), true);
   assert.equal(client.trackEvent('seat_alert_created', 'SL:GN'), true);
   assert.equal(client.trackEvent('   '), false);
+  assert.equal(fake.calls.some(([fn]) => fn === 'sendCustomEvent'), false);
+  fake.fireSessionStarted();
 
   const screenCalls = fake.calls.filter(([fn]) => fn === 'setCurrentScreenName');
   assert.deepEqual(JSON.parse(JSON.stringify(screenCalls)), [
-    ['setCurrentScreenName', 'Home'],
     ['setCurrentScreenName', 'TrainResults'],
   ]);
   assert.ok(
@@ -176,6 +185,10 @@ test('ClarityAnalyticsClient deduplicates screen views and sanitizes event paylo
     sdk: {
       initialize() {
         // init succeeds
+      },
+      setOnSessionStartedCallback(callback) {
+        callback('sess_003');
+        return true;
       },
       sendCustomEvent() {
         throw new Error('native bridge failure');
