@@ -1,6 +1,5 @@
-What's New in TrainWatch v2.5.0
+What's New in TrainWatch v2.6.1
 
-- Usage & UX Analytics: Added privacy-safe screen, session, and funnel analytics via Microsoft Clarity to improve search, Smart Split, and seat alert reliability.
-- Early Warning Seat Alerts: Advance reminder (~5 seats before your limit) plus continuous "Book Fast" updates on every subsequent drop.
-- One-Tap Alert Highlight & Notification Details: Alert titles include Train Name, Number, and Journey Date, with route details when expanded and tap-to-highlight in My Seat Alerts.
-- Build & Reliability Improvements: Updated release ProGuard rules and background dispatcher polling.
+- Microsoft Clarity: Startup screen views and events are now sent after a Clarity session starts, so early activity is recorded reliably.
+- Analytics Diagnostics: Clarity initialization and event failures are visible in device logs, making missing configuration and native SDK issues easier to identify.
+- Secure Access: Smart Routes and Seat Alerts continue to use Firebase App Check and anonymous authentication.

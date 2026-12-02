@@ -73,6 +73,6 @@ resource "google_billing_budget" "staging_budget" {
 
   all_updates_rule {
     monitoring_notification_channels = [google_monitoring_notification_channel.email.name]
-    disable_default_iam_recipients  = false
+    disable_default_iam_recipients   = false
   }
 }

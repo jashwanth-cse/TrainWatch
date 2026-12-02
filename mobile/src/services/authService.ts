@@ -1,5 +1,8 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { signOut } from 'firebase/auth';
 import { UserProfile } from '../types/auth';
+import { getFirebaseUser } from './apiCredentials';
+import { getFirebaseAuth } from './firebaseClient';
 
 const DEVICE_ID_KEY = '@trainwatch_device_id';
 const FCM_TOKEN_KEY = '@trainwatch_fcm_token';
@@ -14,23 +17,18 @@ function generateDeviceId(): string {
 }
 
 /**
- * Device-Based Session & Authentication Service
- * Automatically assigns a persistent device identifier to each installation.
- * Eliminates login friction while preserving user identity for background watch alerts.
+ * Anonymous Firebase identity with a separate installation identifier for FCM.
  */
 class AuthService {
   private currentUser: UserProfile | null = null;
 
   async loadPersistedSession(): Promise<UserProfile> {
-    let deviceId = await AsyncStorage.getItem(DEVICE_ID_KEY);
-    if (!deviceId) {
-      deviceId = generateDeviceId();
-      await AsyncStorage.setItem(DEVICE_ID_KEY, deviceId);
-    }
+    await this.getDeviceId();
 
     const fcmToken = await this.getFcmToken();
+    const firebaseUser = await getFirebaseUser();
     this.currentUser = {
-      uid: deviceId,
+      uid: firebaseUser.uid,
       email: null,
       displayName: 'Traveler',
       photoURL: null,
@@ -69,8 +67,10 @@ class AuthService {
     // Generate a fresh session identifier
     const newDeviceId = generateDeviceId();
     await AsyncStorage.setItem(DEVICE_ID_KEY, newDeviceId);
+    await signOut(getFirebaseAuth());
+    const firebaseUser = await getFirebaseUser();
     this.currentUser = {
-      uid: newDeviceId,
+      uid: firebaseUser.uid,
       email: null,
       displayName: 'Traveler',
       photoURL: null,

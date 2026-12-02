@@ -107,10 +107,13 @@ export class ClarityAnalyticsClient {
   private readonly getAppVersion: () => string;
 
   private initialized = false;
+  private sessionReady = false;
   private activeProjectId = '';
   private currentUserId: string | null = null;
   private lastScreenName: string | null = null;
   private sessionCallbackRegistered = false;
+  private pendingScreenName: string | null = null;
+  private pendingEvents: string[] = [];
 
   constructor(options: AnalyticsClientOptions = {}) {
     this.resolveSdk =
@@ -125,6 +128,9 @@ export class ClarityAnalyticsClient {
   initialize(explicitProjectId?: string): boolean {
     const projectId = sanitizeClarityValue(explicitProjectId ?? this.getProjectId());
     if (!projectId) {
+      if (SUPPORTED_PLATFORMS.has(this.getPlatformOs())) {
+        console.warn('[Clarity] Project ID is missing; analytics is disabled.');
+      }
       return false;
     }
 
@@ -138,23 +144,36 @@ export class ClarityAnalyticsClient {
 
     const nativeSdk = this.resolveSdk();
     if (!nativeSdk) {
+      console.warn('[Clarity] Native SDK is unavailable; use an APK containing the Clarity module.');
       return false;
     }
 
     try {
-      nativeSdk.initialize(projectId, { logLevel: 'None' });
+      nativeSdk.initialize(projectId, { logLevel: typeof __DEV__ !== 'undefined' && __DEV__ ? 'Verbose' : 'Warning' });
       this.sdk = nativeSdk;
       this.initialized = true;
       this.activeProjectId = projectId;
 
       if (!this.sessionCallbackRegistered && typeof nativeSdk.setOnSessionStartedCallback === 'function') {
         this.sessionCallbackRegistered = nativeSdk.setOnSessionStartedCallback(() => {
+          this.sessionReady = true;
+          console.info('[Clarity] Session started.');
           this.applySessionMetadata();
+          if (this.pendingScreenName) {
+            this.sendScreenName(this.pendingScreenName);
+            this.pendingScreenName = null;
+          }
+          for (const event of this.pendingEvents.splice(0)) {
+            this.sendEvent(event);
+          }
         });
       }
-      this.applySessionMetadata();
+      if (!this.sessionCallbackRegistered) {
+        console.warn('[Clarity] Could not register the session callback.');
+      }
       return true;
-    } catch {
+    } catch (error) {
+      console.warn('[Clarity] Initialization failed:', error);
       return false;
     }
   }
@@ -163,7 +182,7 @@ export class ClarityAnalyticsClient {
   setUserId(uid: string | null | undefined): boolean {
     const cleanUid = sanitizeClarityValue(uid);
     this.currentUserId = cleanUid;
-    if (!cleanUid || !this.initialized || !this.sdk?.setCustomUserId) {
+    if (!cleanUid || !this.sessionReady || !this.sdk?.setCustomUserId) {
       return false;
     }
 
@@ -179,7 +198,7 @@ export class ClarityAnalyticsClient {
   setTag(key: string, value: string): boolean {
     const cleanKey = sanitizeClarityValue(key);
     const cleanValue = sanitizeClarityValue(value);
-    if (!cleanKey || !cleanValue || !this.initialized || !this.sdk?.setCustomTag) {
+    if (!cleanKey || !cleanValue || !this.sessionReady || !this.sdk?.setCustomTag) {
       return false;
     }
 
@@ -194,7 +213,7 @@ export class ClarityAnalyticsClient {
   /** Record Expo Router screen changes so Clarity splits heatmaps & recordings by screen. */
   trackScreen(pathname: string | null | undefined): boolean {
     const screenName = mapPathnameToScreenName(pathname);
-    if (!screenName || !this.initialized || !this.sdk?.setCurrentScreenName) {
+    if (!screenName || (!this.initialized && !this.canQueueBeforeInitialization())) {
       return false;
     }
 
@@ -203,10 +222,25 @@ export class ClarityAnalyticsClient {
     }
 
     this.lastScreenName = screenName;
-    try {
-      void Promise.resolve(this.sdk.setCurrentScreenName(screenName)).catch(() => {});
+    if (!this.sessionReady) {
+      this.pendingScreenName = screenName;
       return true;
-    } catch {
+    }
+    return this.sendScreenName(screenName);
+  }
+
+  private sendScreenName(screenName: string): boolean {
+    try {
+      void Promise.resolve(this.sdk!.setCurrentScreenName!(screenName))
+        .then((accepted) => {
+          if (accepted === false) console.warn('[Clarity] SDK rejected the screen name.');
+        })
+        .catch((error) => {
+          console.warn('[Clarity] Could not set screen name:', error);
+        });
+      return true;
+    } catch (error) {
+      console.warn('[Clarity] Could not set screen name:', error);
       return false;
     }
   }
@@ -214,7 +248,7 @@ export class ClarityAnalyticsClient {
   /** Send a structured custom event name (no PII) for TrainWatch product funnels. */
   trackEvent(eventName: string, detail?: string): boolean {
     const cleanName = sanitizeClarityValue(eventName);
-    if (!cleanName || !this.initialized || !this.sdk?.sendCustomEvent) {
+    if (!cleanName || (!this.initialized && !this.canQueueBeforeInitialization())) {
       return false;
     }
 
@@ -223,10 +257,25 @@ export class ClarityAnalyticsClient {
       ? `${cleanName}:${cleanDetail}`.slice(0, CLARITY_MAX_STRING_LEN)
       : cleanName;
 
-    try {
-      void Promise.resolve(this.sdk.sendCustomEvent(payload)).catch(() => {});
+    if (!this.sessionReady) {
+      if (this.pendingEvents.length < 50) this.pendingEvents.push(payload);
       return true;
-    } catch {
+    }
+    return this.sendEvent(payload);
+  }
+
+  private sendEvent(payload: string): boolean {
+    try {
+      void Promise.resolve(this.sdk!.sendCustomEvent!(payload))
+        .then((accepted) => {
+          if (accepted === false) console.warn('[Clarity] SDK rejected a custom event.');
+        })
+        .catch((error) => {
+          console.warn('[Clarity] Could not send event:', error);
+        });
+      return true;
+    } catch (error) {
+      console.warn('[Clarity] Could not send event:', error);
       return false;
     }
   }
@@ -234,6 +283,12 @@ export class ClarityAnalyticsClient {
   /** Check whether Clarity initialized cleanly in the current runtime. */
   isInitialized(): boolean {
     return this.initialized;
+  }
+
+  private canQueueBeforeInitialization(): boolean {
+    return SUPPORTED_PLATFORMS.has(this.getPlatformOs()) &&
+      !!sanitizeClarityValue(this.getProjectId()) &&
+      !!this.resolveSdk();
   }
 
   private applySessionMetadata(): void {

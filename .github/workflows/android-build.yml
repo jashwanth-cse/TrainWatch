@@ -129,6 +129,32 @@ jobs:
           fi
           echo "Successfully configured google-services.json from GOOGLE_SERVICES_JSON secret."
 
+      - name: Configure Firebase JS client from Android config
+        working-directory: mobile
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const config = JSON.parse(fs.readFileSync('google-services.json', 'utf8'));
+          const client = config.client.find(
+            item => item.client_info?.android_client_info?.package_name === 'com.trainwatch.app'
+          );
+          if (!client?.api_key?.[0]?.current_key || !client.client_info.mobilesdk_app_id) {
+            throw new Error('Firebase Android client configuration is incomplete');
+          }
+          const values = {
+            ['EXPO_PUBLIC_FIREBASE_API_KEY']: client.api_key[0].current_key,
+            EXPO_PUBLIC_FIREBASE_APP_ID: client.client_info.mobilesdk_app_id,
+            EXPO_PUBLIC_FIREBASE_PROJECT_ID: config.project_info.project_id,
+            EXPO_PUBLIC_FIREBASE_AUTH_DOMAIN: `${config.project_info.project_id}.firebaseapp.com`,
+            EXPO_PUBLIC_FIREBASE_STORAGE_BUCKET: config.project_info.storage_bucket ?? '',
+            EXPO_PUBLIC_FIREBASE_MESSAGING_SENDER_ID: config.project_info.project_number,
+          };
+          fs.writeFileSync(
+            '.env.local',
+            Object.entries(values).map(([key, value]) => `${key}=${value}`).join('\n') + '\n'
+          );
+          NODE
+
       - name: Setup build environment variables
         working-directory: mobile
         env:
@@ -152,7 +178,8 @@ jobs:
             echo "EXPO_PUBLIC_CLARITY_PROJECT_ID=$CLARITY_PROJECT_ID" >> .env.local
             echo "Configured EXPO_PUBLIC_CLARITY_PROJECT_ID."
           else
-            echo "::warning::EXPO_PUBLIC_CLARITY_PROJECT_ID repository secret is not set; Microsoft Clarity will be disabled."
+            echo "::error::EXPO_PUBLIC_CLARITY_PROJECT_ID repository secret is required for the APK build."
+            exit 1
           fi
 
       - name: Build Android APK with EAS local
@@ -183,7 +210,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.APP_VERSION }}
-          name: TrainWatch ${{ env.APP_VERSION }} - Analytics & Stability Improvements
+          name: TrainWatch ${{ env.APP_VERSION }} - Clarity Reliability Update
           body_path: .github/RELEASE_NOTES.md
           files: |
             ${{ github.workspace }}/build/TrainWatch-${{ env.APP_VERSION }}.apk

@@ -71,6 +71,11 @@ resource "google_cloud_run_v2_service" "api" {
       }
 
       env {
+        name  = "APP_CHECK_ALLOWED_APP_IDS"
+        value = var.app_check_allowed_app_ids
+      }
+
+      env {
         name  = "FIRESTORE_DATABASE_ID"
         value = "(default)"
       }

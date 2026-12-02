@@ -10,3 +10,4 @@ billing_account_id        = ""
 budget_amount_monthly_usd = 25
 alert_notification_email  = "devops@example.invalid"
 train_api_base_url        = "https://dream-destiny.cloud.run"
+app_check_allowed_app_ids = "1:141132468573:android:78ddb455cc67de20f458b4"

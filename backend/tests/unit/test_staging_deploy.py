@@ -35,10 +35,17 @@ elif args[:3] == ['run', 'services', 'describe']:
     print(json.dumps({'status': {'latestReadyRevisionName': 'unrelated-revision', 'traffic': [
         {'tag': (p / 'tag').read_text(), 'revisionName': 'tested-revision',
          'url': 'https://tagged.example.invalid'}]}}))
+elif args[:2] == ['auth', 'print-identity-token']:
+    print('test-identity')
 """
     )
     curl = bin_dir / "curl"
-    curl.write_text('#!/bin/sh\nprintf \'%s\' "$TEST_STATUS"\n[ "$TEST_STATUS" != 000 ]\n')
+    curl.write_text(
+        "#!/bin/sh\n"
+        'case "$*" in *"Authorization: Bearer test-identity"*) ;; *) exit 1 ;; esac\n'
+        'case "$*" in *"/api/v1/health/live"*) ;; *) exit 1 ;; esac\n'
+        'printf \'%s\' "$TEST_STATUS"\n[ "$TEST_STATUS" != 000 ]\n'
+    )
     gcloud.chmod(0o755)
     curl.chmod(0o755)
     env = {
@@ -47,6 +54,7 @@ elif args[:3] == ['run', 'services', 'describe']:
         "TEST_DIR": str(tmp_path),
         "TEST_STATUS": status,
         "GOOGLE_CLOUD_PROJECT": "test-project",
+        "APP_CHECK_ALLOWED_APP_IDS": "1:123456789:android:testappid",
     }
     result = subprocess.run(
         ["bash", str(script)], env=env, capture_output=True, text=True, check=False
@@ -55,8 +63,23 @@ elif args[:3] == ['run', 'services', 'describe']:
     calls = [json.loads(line) for line in (tmp_path / "calls").read_text().splitlines()]
     deploy = next(call for call in calls if call[:2] == ["run", "deploy"])
     assert "--no-traffic" in deploy and any(arg.startswith("--tag=") for arg in deploy)
+    assert "--allow-unauthenticated" not in deploy
+    assert any(
+        arg.startswith(
+            "--image=asia-south1-docker.pkg.dev/test-project/cloud-run-source-deploy/trainwatch-api-staging:"
+        )
+        for arg in deploy
+    )
+    assert any("APP_CHECK_ALLOWED_APP_IDS=1:123456789:android:testappid" in arg for arg in deploy)
     shifts = [call for call in calls if call[:3] == ["run", "services", "update-traffic"]]
     if status == "200":
         assert len(shifts) == 1 and "--to-revisions=tested-revision=100" in shifts[0]
+        binding = next(
+            i
+            for i, call in enumerate(calls)
+            if call[:3] == ["run", "services", "add-iam-policy-binding"]
+        )
+        assert calls.index(shifts[0]) < binding
     else:
         assert not shifts
+        assert not any(call[:3] == ["run", "services", "add-iam-policy-binding"] for call in calls)
