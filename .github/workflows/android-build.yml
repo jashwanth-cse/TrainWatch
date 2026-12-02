@@ -178,7 +178,8 @@ jobs:
             echo "EXPO_PUBLIC_CLARITY_PROJECT_ID=$CLARITY_PROJECT_ID" >> .env.local
             echo "Configured EXPO_PUBLIC_CLARITY_PROJECT_ID."
           else
-            echo "::warning::EXPO_PUBLIC_CLARITY_PROJECT_ID repository secret is not set; Microsoft Clarity will be disabled."
+            echo "::error::EXPO_PUBLIC_CLARITY_PROJECT_ID repository secret is required for the APK build."
+            exit 1
           fi
 
       - name: Build Android APK with EAS local
@@ -209,7 +210,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.APP_VERSION }}
-          name: TrainWatch ${{ env.APP_VERSION }} - Security & Access Update
+          name: TrainWatch ${{ env.APP_VERSION }} - Clarity Reliability Update
           body_path: .github/RELEASE_NOTES.md
           files: |
             ${{ github.workspace }}/build/TrainWatch-${{ env.APP_VERSION }}.apk
