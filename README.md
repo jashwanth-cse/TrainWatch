@@ -8,7 +8,7 @@
 
 Find possible same-train journeys, compare the fare and seat status, and track availability from your Android phone.
 
-[**Download the latest APK**](https://github.com/jashwanth-cse/TrainWatch/releases/latest) · [See the app](#see-trainwatch-in-action) · [User guide](docs/USER_GUIDE.md)
+[**Download the latest APK**](https://github.com/jashwanth-cse/TrainWatch/releases/latest) · [Website](https://jashwanth-cse.github.io/TrainWatch/) · [See the app](#see-trainwatch-in-action) · [User guide](docs/USER_GUIDE.md)
 
 <a href="https://github.com/jashwanth-cse/TrainWatch/releases"><img src="https://img.shields.io/github/downloads/jashwanth-cse/TrainWatch/total?label=Release%20downloads&amp;color=0875e8&amp;labelColor=102447&amp;style=for-the-badge" alt="Total GitHub release asset downloads" height="38"></a>
 
@@ -140,7 +140,7 @@ This is a **source-available showcase repository**, not an open-source project. 
 
 <div align="center">
 
-[Download the latest APK](https://github.com/jashwanth-cse/TrainWatch/releases/latest) · [User guide](docs/USER_GUIDE.md) · [Contact](mailto:26jashwanth@gmail.com)
+[Website](https://jashwanth-cse.github.io/TrainWatch/) · [Download the latest APK](https://github.com/jashwanth-cse/TrainWatch/releases/latest) · [User guide](docs/USER_GUIDE.md) · [Contact](mailto:26jashwanth@gmail.com)
 
 Built by Jashwanth J.
 
