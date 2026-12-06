@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'scripts/check_site.py'
       - '.github/workflows/website-pages.yml'
   workflow_dispatch:
 
@@ -30,6 +31,8 @@ jobs:
       : write
     steps:
       - uses: actions/checkout@v4
+      - name: Validate website
+        run: python scripts/check_site.py
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v4
         with:

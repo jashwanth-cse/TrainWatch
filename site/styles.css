@@ -7,3 +7,50 @@
 @media(max-width:720px){.shell{width:min(100% - 34px,1180px)}.site-header{height:auto}.nav-row{padding-block:15px;flex-wrap:wrap;gap:14px}.brand img{width:140px}.nav-row nav{order:3;width:100%;justify-content:space-between;gap:8px;padding-top:5px}.nav-row nav a{font-size:.78rem}.button-small{font-size:.78rem;padding:8px 10px;min-height:38px}.hero{grid-template-columns:1fr;padding-block:60px 80px;gap:20px}.hero h1{font-size:clamp(2.8rem,10vw,4.4rem)}.hero .lede{font-size:1.05rem}.hero-visual{min-height:390px}.route-card{width:calc(100% - 20px);padding:18px}.route-main{font-size:1.12rem}.floating-note{right:0;bottom:-12px;padding:12px 15px}.proof-inner{justify-content:center;flex-wrap:wrap;padding-block:18px;gap:8px 18px;text-align:center;font-size:.75rem}.proof-separator{display:none}.section{padding-block:75px}.steps,.feature-grid,.alert-section,.trust-section,.content-body{grid-template-columns:1fr}.step{padding:27px}.feature-grid{padding-block:70px}.screenshot-frame{height:410px;width:min(100%,320px)}.alert-section .alert-image{order:2}.phone-frame{height:410px;width:min(100%,300px)}.trust-section{gap:20px}.bottom-cta-inner{padding-block:55px;align-items:flex-start;flex-direction:column}.footer-grid{grid-template-columns:1fr 1fr;gap:35px}.footer-grid>div:first-child{grid-column:1/-1}.footer-bottom{flex-direction:column}.content-hero{padding-block:65px}.content-body{padding-block:55px}.side-card{position:static}}
 @media(max-width:450px){.hero-actions{align-items:stretch;flex-direction:column;gap:18px}.hero-actions .button{width:100%}.route-main{font-size:.95rem}.route-card{padding:16px}.leg{font-size:.78rem}.gallery-grid{grid-template-columns:1fr}.footer-grid{grid-template-columns:1fr}.footer-grid>div:first-child{grid-column:auto}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}.button{transition:none}}
+
+/* TrainWatch brand: ink, rail blue, sea-glass green and warm paper. */
+:root{--ink:#10223b;--muted:#526780;--blue:#075cde;--blue-dark:#123d89;--cyan:#62cbd5;--green:#008c75;--line:#d8e2e7;--paper:#f4f7f4;--white:#fffdf8;--shadow:0 24px 65px rgba(10,35,62,.15);background:var(--white)}
+body{background:var(--white)}
+:where(a,summary):focus-visible{outline:3px solid #c05b10;outline-offset:4px;border-radius:3px}
+.site-header{background:rgba(255,253,248,.98);border-color:var(--line)}
+.nav-row nav a{color:#304761}
+.button-outline{border-color:#7997b7;color:#163f7c}
+.button-primary{background:linear-gradient(120deg,#075cde,#087d9c);box-shadow:0 12px 27px rgba(7,92,180,.23)}
+.button-primary:hover{box-shadow:0 16px 33px rgba(7,92,180,.31)}
+.button-white{color:#143e79}
+.hero{position:relative}
+.hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background-image:linear-gradient(rgba(12,54,92,.035) 1px,transparent 1px),linear-gradient(90deg,rgba(12,54,92,.035) 1px,transparent 1px);background-size:30px 30px;mask-image:linear-gradient(90deg,transparent,#000 52%,transparent)}
+.hero-copy,.hero-visual,.feature-copy,.alert-image,.route-card{min-width:0}
+.hero .lede,.feature-copy>p:not(.eyebrow):not(.quiet-note),.content-page .lede{color:#405a72}
+.visual-glow{background:radial-gradient(circle at 54% 48%,#c8e9e6 0,#e9f5ee 32%,transparent 68%)}
+.route-card{background:#fffefa;border-color:#bed2d9;box-shadow:var(--shadow);transform:perspective(900px) rotateY(-5deg) rotate(-1deg);transition:transform .35s ease,box-shadow .35s ease}
+.route-card:hover{transform:perspective(900px) rotateY(0) rotate(0);box-shadow:0 30px 80px rgba(10,35,62,.2)}
+.floating-note{background:#133e76}
+.proof-strip{background:#123658}
+.proof-separator{background:#769bb0}
+.step,.gallery-grid figure{background:#fffefa}
+.step-number{background:#e5f0ed;color:#075e70}
+.feature-section,.content-hero{background:linear-gradient(135deg,#eaf3ed,#f9f8f0 64%,#f2f7f8)}
+.screenshot-frame,.phone-frame{border-color:#173b66}
+.phone-frame{height:auto;overflow:hidden;border-radius:34px}
+.phone-frame a,.phone-frame img{display:block;width:100%}
+.phone-frame img{height:auto}
+.alert-section{align-items:center}
+.quiet-note{border-color:var(--green);color:#415a70}
+.trust-cards article{background:#edf5f1}
+.bottom-cta{background:linear-gradient(115deg,#123b6f,#07667d)}
+.site-footer{background:#0e2538}
+.footer-grid a{color:#d4e5ed}
+.footer-grid small,.footer-bottom{color:#a9c1ce}
+.footer-bottom{border-color:#39546a}
+.maker-link{display:inline-flex;align-items:center;gap:8px;margin-top:2px}
+.maker-link svg{width:18px;height:18px;fill:currentColor;flex:none}
+.article-content p,.article-content li{color:#40576d}
+.article-content figure{background:#f1f6f3}
+.article-content figure img{max-height:560px}
+.legal-page .content-body{grid-template-columns:minmax(0,820px);justify-content:center}
+.legal-page .article-content h2{scroll-margin-top:30px}
+.legal-meta{color:var(--muted);font-size:.95rem}
+.legal-page .article-content a{text-underline-offset:3px;color:#104d8a}
+@media(max-width:720px){.shell{width:min(1180px,calc(100% - 34px))}.phone-frame{height:auto;width:min(100%,340px)}.route-card{transform:none}.route-card:hover{transform:none}.alert-section .alert-image{order:2}.footer-grid{gap:35px}}
+@media(prefers-reduced-motion:reduce){.route-card,.button{transition:none}.route-card:hover,.button:hover{transform:none}}
