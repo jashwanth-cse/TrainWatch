@@ -54,13 +54,18 @@ h1, h2 { text-wrap: balance; }
 .eyebrow { color: var(--brand); font-size: .88rem; font-weight: 750; letter-spacing: .01em; line-height: 1.45; }
 
 /* The train and rails share a video frame, so their perspective cannot drift. */
-.rail-world { position: fixed; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; background: #1a3030; }
+.rail-world { position: fixed; z-index: 1; inset: 0; overflow: hidden; pointer-events: none; background: #1a3030; contain: paint; }
 .rail-picture, .rail-poster, .rail-video, .rail-vignette { position: absolute; inset: 0; display: block; width: 100%; height: 100%; }
-.rail-poster, .rail-video { object-fit: cover; object-position: 67% center; }
+.rail-poster, .rail-video { object-fit: cover; object-position: center; }
 .rail-video { opacity: 0; transition: opacity .25s ease; }
 .rail-world[data-playing="true"] .rail-video { opacity: 1; }
+.rail-world::before { position: absolute; z-index: 1; top: 50%; left: 50%; width: max(100vw, 177.778vh); height: max(100vh, 56.25vw); transform: translate(-50%, -50%); background: radial-gradient(ellipse 6% 11% at 90.5% 83.5%, rgba(29, 29, 26, .98) 0 56%, transparent 100%); content: ""; }
 .rail-vignette { background: linear-gradient(90deg, rgba(8,31,37,.78) 0%, rgba(8,31,37,.52) 37%, rgba(8,31,37,.17) 70%, rgba(8,31,37,.03) 100%); }
 .rail-world::after { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 65%, rgba(8,31,37,.7) 73%, #081f25 81%); content: ""; }
+.train-motion-control { position: fixed; z-index: 6; right: 16px; bottom: 16px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c6d8d0; border-radius: 6px; background: #f3f8f3; color: #123c46; font: 600 .82rem/1.2 "Segoe UI", sans-serif; cursor: pointer; box-shadow: 0 4px 16px rgba(4,23,28,.15); }
+.train-motion-control[hidden] { display: none; }
+.train-motion-control:hover { background: #e3efe7; }
+.train-motion-control:focus-visible { outline: 3px solid #efb365; outline-offset: 3px; }
 main > section { position: relative; }
 main > section > .shell { position: relative; z-index: 2; }
 main > section.shell { z-index: 2; }
@@ -185,6 +190,22 @@ main > section.shell { z-index: 2; }
 .article-content .callout { padding: 20px 24px; border-left: 3px solid #299476; background: #e7f0e9; }
 .article-content .callout p { margin-bottom: 0; }
 .side-card { position: sticky; top: 25px; padding: 24px; border: 1px solid rgba(255,255,255,.62); border-radius: 10px; background: rgba(244,250,246,.74); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); }
+
+/* Live backdrop blur repaints panels over every video frame and while scrolling. */
+.hero-content::before, .idea-copy, .section-heading, .alert-section .feature-copy,
+.trust-section > div:first-child, .trust-cards, .faq-list, .steps .step,
+.feature-section .feature-copy, .journey-card, .bottom-cta,
+.inner-page .content-body, .side-card {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+.hero-content::before { background: rgba(8,37,45,.78); }
+.idea-copy, .section-heading, .alert-section .feature-copy,
+.trust-section > div:first-child, .trust-cards, .faq-list, .steps .step { background: rgba(242,249,245,.9); }
+.feature-section .feature-copy { background: rgba(8,37,45,.84); }
+.journey-card { background: rgba(244,250,246,.91); }
+.bottom-cta { background: rgba(220,235,227,.88); }
+.inner-page .content-body, .side-card { background: rgba(244,250,246,.92); }
 .side-card h2 { font-size: 1.35rem; }
 .side-card p, .side-card ul { color: var(--muted); font-size: .9rem; }
 .side-card ul { padding-left: 20px; line-height: 1.7; }
@@ -214,6 +235,7 @@ main > section.shell { z-index: 2; }
   .nav-row nav { grid-row: 2; grid-column: 1 / -1; min-width: 0; flex-wrap: wrap; justify-content: flex-start; gap: 6px 24px; }
   .nav-row nav a { white-space: normal; }
   .rail-world { position: absolute; top: var(--header-height, 110px); bottom: auto; height: calc(100vw * 9 / 16); }
+  .rail-world::before { left: 50%; width: 100%; height: 100%; }
   .rail-poster { object-fit: contain; object-position: center; }
   .rail-video { display: none; }
   .rail-vignette { background: linear-gradient(180deg, rgba(8,31,37,.03), rgba(8,31,37,.16)); }
