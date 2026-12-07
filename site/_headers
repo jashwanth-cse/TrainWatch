@@ -3,9 +3,6 @@
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=()
 
-/assets/*
-  Cache-Control: public, max-age=86400
-
 https://:project.pages.dev/*
   X-Robots-Tag: noindex
 

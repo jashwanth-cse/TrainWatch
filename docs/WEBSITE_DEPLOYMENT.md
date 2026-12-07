@@ -10,7 +10,7 @@ The static website is in `site/`. Its production URL is `https://trainwatch.jash
 4. Check that all five pages, `robots.txt`, `sitemap.xml`, policy links, screenshots, the video, and `https://download.jashh.me` work at the custom domain. Confirm MP4 responses use `video/mp4` and accept byte ranges.
 5. Run Lighthouse/PageSpeed Insights on the live custom-domain URL. The local results are recorded in `docs/WEBSITE_LIGHTHOUSE_AUDIT.md`; live CDN and field results can differ.
 
-The `_headers` file configures basic security headers, a one-day browser cache for assets, and `noindex` for Cloudflare's `pages.dev` preview hosts. It does not block the custom domain. The site contains no visitor analytics script. GitHub release download counts are not unique users.
+The `_headers` file configures basic security headers and `noindex` for Cloudflare's `pages.dev` preview hosts. It does not block the custom domain. Cloudflare Pages' default CDN caching and browser revalidation are used so repeat visits are fast without holding renamed-in-place assets stale for a day. Avoid adding a broad Cache Rule to the custom domain. The site contains no visitor analytics script. GitHub release download counts are not unique users.
 
 ## Search Console after launch
 
