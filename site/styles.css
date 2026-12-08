@@ -162,10 +162,12 @@ main > section.shell { z-index: 2; }
 .faq-list summary:after { color: var(--brand); font-size: 1.5rem; font-weight: 400; content: "+"; }
 .faq-list details[open] summary:after { content: "−"; }
 .faq-list p { max-width: 730px; margin: 12px 0 0; color: var(--muted); }
-.bottom-cta { background: rgba(220,235,227,.6); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
-.bottom-cta-inner { display: flex; justify-content: space-between; align-items: center; gap: 32px; padding-block: 75px; }
+.bottom-cta { z-index: 2; padding-block: 70px; background: transparent; }
+.bottom-cta-inner { padding: clamp(30px, 5vw, 64px); border: 1px solid rgba(232,250,242,.28); border-radius: 16px; background: rgba(8,37,45,.86); box-shadow: 0 22px 50px rgba(4,23,28,.22); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); }
+.bottom-cta .eyebrow { color: #bde9cf; }
 .bottom-cta h2 { max-width: 690px; }
-.bottom-cta p:last-child { margin-bottom: 0; color: var(--muted); }
+.bottom-cta h2 { color: #fff; }
+.bottom-cta p:last-child { margin-bottom: 0; color: #e2eee9; }
 
 /* Feature articles and legal pages */
 .inner-page { background: #173a42 url("assets/train-still-1080.webp") center center / cover fixed no-repeat; }
@@ -194,7 +196,7 @@ main > section.shell { z-index: 2; }
 /* Live backdrop blur repaints panels over every video frame and while scrolling. */
 .hero-content::before, .idea-copy, .section-heading, .alert-section .feature-copy,
 .trust-section > div:first-child, .trust-cards, .faq-list, .steps .step,
-.feature-section .feature-copy, .journey-card, .bottom-cta,
+.feature-section .feature-copy, .journey-card,
 .inner-page .content-body, .side-card {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
@@ -204,7 +206,6 @@ main > section.shell { z-index: 2; }
 .trust-section > div:first-child, .trust-cards, .faq-list, .steps .step { background: rgba(242,249,245,.9); }
 .feature-section .feature-copy { background: rgba(8,37,45,.84); }
 .journey-card { background: rgba(244,250,246,.91); }
-.bottom-cta { background: rgba(220,235,227,.88); }
 .inner-page .content-body, .side-card { background: rgba(244,250,246,.92); }
 .side-card h2 { font-size: 1.35rem; }
 .side-card p, .side-card ul { color: var(--muted); font-size: .9rem; }
