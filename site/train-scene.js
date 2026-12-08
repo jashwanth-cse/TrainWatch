@@ -10,14 +10,9 @@
   const posterSource = poster.getAttribute('src');
   const base = video.dataset.base;
   const connection = navigator.connection;
-  const control = document.createElement('button');
-  control.type = 'button';
-  control.className = 'train-motion-control';
-  document.body.append(control);
   let scheduled = false;
   let started = false;
   let pending = false;
-  let userPaused = false;
   let retries = 0;
   let retryTimer = 0;
 
@@ -26,13 +21,6 @@
       ['slow-2g', '2g', '3g'].includes(connection?.effectiveType) ||
       (navigator.deviceMemory && navigator.deviceMemory <= 2) ||
       (navigator.hardwareConcurrency && navigator.hardwareConcurrency <= 2);
-  }
-
-  function updateControl() {
-    control.hidden = useStill();
-    control.textContent = video.error ? 'Retry train video' :
-      (userPaused || (started && video.paused && !pending) ? 'Play train video' : 'Pause train video');
-    control.setAttribute('aria-pressed', String(userPaused));
   }
 
   function revealVideo() {
@@ -44,15 +32,15 @@
   }
 
   function play() {
-    if (document.hidden || useStill() || userPaused || pending || !started || video.error) return;
+    if (document.hidden || useStill() || pending || !started || video.error) return;
     pending = true;
     video.play().catch(() => { world.dataset.playing = 'false'; })
-      .finally(() => { pending = false; updateControl(); });
+      .finally(() => { pending = false; });
   }
 
   function begin() {
     scheduled = false;
-    if (started || document.hidden || useStill() || userPaused) return;
+    if (started || document.hidden || useStill()) return;
     started = true;
     video.src = `${base}train_4k.mp4`;
     video.load();
@@ -60,7 +48,7 @@
   }
 
   function schedule() {
-    if (scheduled || started || document.hidden || useStill() || userPaused) return;
+    if (scheduled || started || document.hidden || useStill()) return;
     scheduled = true;
     window.setTimeout(() => {
       if ('requestIdleCallback' in window) window.requestIdleCallback(begin, { timeout: 2500 });
@@ -74,7 +62,6 @@
     world.dataset.static = still ? 'true' : 'false';
     const wantedPoster = still && desktop.matches ? `${base}train-still-1080.webp` : posterSource;
     if (poster.getAttribute('src') !== wantedPoster) poster.setAttribute('src', wantedPoster);
-    updateControl();
     if (still) {
       world.dataset.playing = 'false';
       video.pause();
@@ -93,40 +80,19 @@
   video.addEventListener('playing', () => {
     retries = 0;
     revealVideo();
-    updateControl();
   });
   video.addEventListener('error', () => {
     world.dataset.playing = 'false';
-    updateControl();
     if (retries >= 2 || useStill()) return;
     retries += 1;
     window.clearTimeout(retryTimer);
     retryTimer = window.setTimeout(() => {
-      if (document.hidden || useStill() || userPaused) return;
+      if (document.hidden || useStill()) return;
       video.removeAttribute('src');
       video.load();
       started = false;
       schedule();
     }, retries * 3000);
-  });
-  control.addEventListener('click', () => {
-    if (video.error) {
-      window.clearTimeout(retryTimer);
-      retries = 0;
-      video.removeAttribute('src');
-      video.load();
-      started = false;
-      userPaused = false;
-      schedule();
-    } else if (!video.paused && !userPaused) {
-      userPaused = true;
-      video.pause();
-    } else {
-      userPaused = false;
-      if (started) play();
-      else schedule();
-    }
-    updateControl();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) video.pause();

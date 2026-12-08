@@ -62,10 +62,6 @@ h1, h2 { text-wrap: balance; }
 .rail-world::before { position: absolute; z-index: 1; top: 50%; left: 50%; width: max(100vw, 177.778vh); height: max(100vh, 56.25vw); transform: translate(-50%, -50%); background: radial-gradient(ellipse 6% 11% at 90.5% 83.5%, rgba(29, 29, 26, .98) 0 56%, transparent 100%); content: ""; }
 .rail-vignette { background: linear-gradient(90deg, rgba(8,31,37,.78) 0%, rgba(8,31,37,.52) 37%, rgba(8,31,37,.17) 70%, rgba(8,31,37,.03) 100%); }
 .rail-world::after { position: absolute; inset: 0; background: linear-gradient(180deg, transparent 65%, rgba(8,31,37,.7) 73%, #081f25 81%); content: ""; }
-.train-motion-control { position: fixed; z-index: 6; right: 16px; bottom: 16px; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 8px 14px; border: 1px solid #c6d8d0; border-radius: 6px; background: #f3f8f3; color: #123c46; font: 600 .82rem/1.2 "Segoe UI", sans-serif; cursor: pointer; box-shadow: 0 4px 16px rgba(4,23,28,.15); }
-.train-motion-control[hidden] { display: none; }
-.train-motion-control:hover { background: #e3efe7; }
-.train-motion-control:focus-visible { outline: 3px solid #efb365; outline-offset: 3px; }
 main > section { position: relative; }
 main > section > .shell { position: relative; z-index: 2; }
 main > section.shell { z-index: 2; }
