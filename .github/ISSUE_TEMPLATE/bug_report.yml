@@ -1,0 +1,42 @@
+name: Bug report
+description: Tell us about a problem using the TrainWatch app.
+title: "[Bug] "
+body:
+  - type: markdown
+    attributes:
+      value: "Please do not include PNRs, phone numbers, email addresses, tokens, screenshots with private data, or security exploit details. Report vulnerabilities through SECURITY.md instead."
+  - type: input
+    id: version
+    attributes:
+      label: TrainWatch version
+      description: Find this in the app or on the GitHub release page.
+      placeholder: "2.6.2"
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: Android version and device model
+      placeholder: "Android 16, Pixel 8"
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What happened?
+      description: Describe the result you saw without sharing a real PNR or personal data.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Use sample train and station details if possible.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What did you expect?
+    validations:
+      required: true

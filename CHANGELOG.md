@@ -1,0 +1,23 @@
+# Changelog
+
+Notable changes to the public Android app are summarized here. Download current and previous APKs from [GitHub Releases](https://github.com/jashwanth-cse/TrainWatch/releases).
+
+## v2.6.3 — 2026-12-10
+
+- Replaced the default Expo launch symbol with the TrainWatch splash artwork on Android.
+
+## v2.6.2 — 2026-12-02
+
+- Improved push-token registration after an app update and on return to the foreground.
+- Kept newly triggered alerts pending briefly while a device registers for notifications.
+- Deactivated push tokens rejected as unregistered by Firebase.
+
+## v2.6.1
+
+- Improved Microsoft Clarity startup event handling and diagnostics.
+
+## v2.6.0
+
+- Added Firebase anonymous identity and App Check to protected app requests.
+
+For the exact changes and APK for each version, see its GitHub release.
