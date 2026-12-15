@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 
 from trainwatch.domain.alerts import AvlThresholdEvaluator, compose_avl_alert_message
 from trainwatch.domain.availability import AvailabilityStatus
@@ -184,6 +184,7 @@ class WorkerService:
                 quota=watch.query.quota,
             )
             seat_key = eval_result.current_avl if eval_result.current_avl is not None else 0
+            departure_at = watch.effective_departure_at()
             idempotency_key = f"alert:{watch.watch_id}:{transition_id}:{status_value}:{seat_key}"
             outbox_item = NotificationOutboxItem(
                 idempotency_key=idempotency_key,
@@ -204,6 +205,7 @@ class WorkerService:
                     "travel_class": watch.query.travel_class,
                     "status": status_value,
                     "event_kind": eval_result.event_kind.value,
+                    "expires_at": departure_at.astimezone(UTC).isoformat(),
                 },
             )
             await self.notification_outbox.save_notification(outbox_item)

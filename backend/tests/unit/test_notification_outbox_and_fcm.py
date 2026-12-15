@@ -2,12 +2,14 @@
 
 from __future__ import annotations
 
+import asyncio
 import sys
 from datetime import UTC, datetime, timedelta
 from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
 import pytest
+from google.api_core.exceptions import AlreadyExists, FailedPrecondition
 from httpx import ASGITransport, AsyncClient
 
 from trainwatch.config import AppSettings
@@ -21,6 +23,7 @@ from trainwatch.infrastructure.fcm.sender import FakeFcmSender, FirebaseFcmSende
 from trainwatch.infrastructure.firestore.devices import FirestoreDeviceRepository
 from trainwatch.infrastructure.firestore.outbox import FirestoreNotificationOutbox
 from trainwatch.main import create_app
+from trainwatch.ports.fcm import FcmDeliveryResult
 from trainwatch.ports.identity import AuthenticatedUser
 from trainwatch.ports.notifications import NotificationOutboxItem
 from trainwatch.services.notification_dispatcher import (
@@ -40,10 +43,28 @@ class MockDocRef:
         mock.exists = exists
         mock.to_dict.return_value = data
         mock.id = self.id
+        mock.update_time = data.get("_updateTime", 0) if data else 0
         return mock
 
+    async def create(self, data: dict[str, Any]) -> None:
+        if self.id in self._store:
+            raise AlreadyExists("document exists")  # type: ignore[no-untyped-call]
+        await self.set(data)
+
+    async def update(self, fields: dict[str, Any], *, option: Any = None) -> None:
+        data = self._store.get(self.id)
+        if data is None or (
+            option is not None and option._last_update_time != data.get("_updateTime", 0)
+        ):
+            raise FailedPrecondition("claim lost")  # type: ignore[no-untyped-call]
+        data.update(fields)
+        data["_updateTime"] = data.get("_updateTime", 0) + 1
+
     async def set(self, data: dict[str, Any]) -> None:
-        self._store[self.id] = dict(data)
+        self._store[self.id] = {
+            **data,
+            "_updateTime": self._store.get(self.id, {}).get("_updateTime", 0) + 1,
+        }
 
     async def delete(self) -> None:
         self._store.pop(self.id, None)
@@ -61,13 +82,39 @@ class MockCollectionRef:
         sub = self._root_store.setdefault(f"{self.name}__docs", {})
         return MockDocRef(doc_id, sub)
 
+    def where(self, *, filter: Any) -> MockCollectionRef:
+        self._filter = (filter.field_path, filter.value)
+        return self
+
+    def order_by(self, field: str) -> MockCollectionRef:
+        self._order_field = field
+        return self
+
+    def limit(self, count: int) -> MockCollectionRef:
+        self._limit = count
+        return self
+
     async def get(self) -> list[Any]:
         sub = self._root_store.get(f"{self.name}__docs", {})
         docs = []
-        for k, v in sub.items():
+        pairs = list(sub.items())
+        if hasattr(self, "_filter"):
+            field, value = self._filter
+            pairs = [(k, v) for k, v in pairs if v.get(field) == value]
+        if hasattr(self, "_order_field"):
+            pairs.sort(
+                key=lambda pair: (
+                    pair[1].get(self._order_field) is not None,
+                    pair[1].get(self._order_field) or "",
+                )
+            )
+        if hasattr(self, "_limit"):
+            pairs = pairs[: self._limit]
+        for k, v in pairs:
             mock = MagicMock()
             mock.exists = True
             mock.id = k
+            mock.update_time = v.get("_updateTime", 0)
             mock.to_dict.return_value = v
             docs.append(mock)
         return docs
@@ -370,6 +417,19 @@ async def test_firestore_notification_outbox() -> None:
         res = await outbox.claim_pending_notifications(batch_size=1, lease_seconds=60, now=now)
         assert len(res) == 0
 
+    # A competing scheduler may claim the same snapshot first; the CAS loses safely.
+    with patch.object(
+        MockDocRef,
+        "update",
+        side_effect=FailedPrecondition("concurrent claim"),  # type: ignore[no-untyped-call]
+    ):
+        assert (
+            await outbox.claim_pending_notifications(
+                batch_size=1, lease_seconds=60, now=now + timedelta(minutes=5)
+            )
+            == []
+        )
+
     # Mark delivered
     await outbox.mark_delivered(
         idempotency_key="alert:w1:AVL:0",
@@ -382,6 +442,8 @@ async def test_firestore_notification_outbox() -> None:
     after_delivered = await outbox.get_by_key("alert:w1:AVL:0")
     assert after_delivered is not None
     assert after_delivered.status is NotificationDeliveryStatus.DELIVERED
+    stored = mock_client._store["notificationOutbox__docs"]["alert:w1:AVL:0"]
+    assert stored["deliveryStage"] == "accepted_by_fcm"
 
     # Claim after delivered: should not claim delivered status
     claimed_delivered = await outbox.claim_pending_notifications(
@@ -412,6 +474,17 @@ async def test_firestore_notification_outbox() -> None:
     failed = await outbox.get_by_key("alert:w1:AVL:0")
     assert failed is not None
     assert failed.status is NotificationDeliveryStatus.FAILED
+    await outbox.mark_failed(
+        idempotency_key="alert:w1:AVL:0",
+        error="partial",
+        retry_at=None,
+        now=now,
+        delivery_details={"acceptedTokenHashes": ["fingerprint"]},
+    )
+    assert (
+        mock_client._store["notificationOutbox__docs"]["alert:w1:AVL:0"]["deliveryStage"]
+        == "partial_fcm_acceptance"
+    )
 
     # Mark delivered and mark failed on non-existent document do not crash
     await outbox.mark_delivered(idempotency_key="missing", sent_at=now)
@@ -669,6 +742,10 @@ async def test_notification_dispatcher_service_flow() -> None:
     assert res2.delivered_count == 1
     assert len(fcm_sender.sent_messages) == 1
     assert fcm_sender.sent_messages[0]["tokens"] == ["placeholder"]
+    assert fcm_sender.sent_messages[0]["ttl_seconds"] == 86400
+    sent_record = await outbox.get_by_key("alert:with_dev")
+    assert sent_record is not None
+    assert len(sent_record.accepted_token_hashes) == 1
 
     # 4. Already delivered record returns 'delivered' immediately
     rec = await outbox.get_by_key("alert:with_dev")
@@ -764,6 +841,94 @@ async def test_notification_dispatcher_service_flow() -> None:
     )
     fail_rej = await dispatcher.process_single(record=rec_rej_max, now=now)
     assert fail_rej == "failed"
+
+
+@pytest.mark.anyio
+async def test_partial_fcm_acceptance_never_resends_to_accepted_device() -> None:
+    client = MockFirestoreClient()
+    outbox = FirestoreNotificationOutbox(cast(Any, client))
+    devices = FirestoreDeviceRepository(cast(Any, client))
+    sender = FakeFcmSender()
+    sender.invalid_tokens.add("bad-token")
+    dispatcher = NotificationDispatcherService(
+        outbox=outbox, device_repository=devices, fcm_sender=sender
+    )
+    now = datetime.now(UTC)
+    for device_id, token in (("first", "good-token"), ("second", "bad-token")):
+        await devices.register_device(
+            DeviceRecord(device_id, "owner", token, DevicePlatform.ANDROID, True, now, now)
+        )
+    await outbox.save_notification(
+        NotificationOutboxItem(
+            idempotency_key="alert:partial",
+            owner_id="owner",
+            watch_id="watch",
+            title="Seat status changed",
+            body="AVL 9",
+            created_at=now,
+            data={"type": "alert_triggered"},
+        )
+    )
+    first = await dispatcher.dispatch_pending(now=now)
+    assert first.retry_scheduled_count == 1
+    assert sender.sent_messages[0]["body"] == (
+        "Seat availability changed. Open TrainWatch and check the latest status before booking."
+    )
+    pending = await outbox.get_by_key("alert:partial")
+    assert pending is not None and len(pending.accepted_token_hashes) == 1
+    assert len(await devices.get_user_devices("owner")) == 1
+
+    second = await dispatcher.dispatch_pending(now=now + timedelta(minutes=2))
+    assert second.delivered_count == 1
+    assert len(sender.sent_messages) == 1
+    final = await outbox.get_by_key("alert:partial")
+    assert final is not None and final.status is NotificationDeliveryStatus.DELIVERED
+
+
+@pytest.mark.anyio
+async def test_offline_push_ttl_is_capped_by_departure_and_expired_alert_is_not_sent() -> None:
+    client = MockFirestoreClient()
+    outbox = FirestoreNotificationOutbox(cast(Any, client))
+    devices = FirestoreDeviceRepository(cast(Any, client))
+    sender = FakeFcmSender()
+    dispatcher = NotificationDispatcherService(
+        outbox=outbox, device_repository=devices, fcm_sender=sender
+    )
+    now = datetime.now(UTC)
+    await devices.register_device(
+        DeviceRecord("phone", "owner", "token", DevicePlatform.ANDROID, True, now, now)
+    )
+    expiry = (now + timedelta(hours=2)).isoformat()
+    await outbox.save_notification(
+        NotificationOutboxItem(
+            "alert:before_departure", "owner", "watch", "title", "body", now, {"expires_at": expiry}
+        )
+    )
+    result = await dispatcher.dispatch_pending(now=now)
+    assert result.delivered_count == 1
+    assert sender.sent_messages[0]["ttl_seconds"] == 7200
+
+    await outbox.save_notification(
+        NotificationOutboxItem(
+            "alert:too_late",
+            "owner",
+            "watch",
+            "title",
+            "body",
+            now,
+            {"expires_at": now.isoformat()},
+        )
+    )
+    assert (await dispatcher.dispatch_pending(now=now)).failed_count == 1
+    assert len(sender.sent_messages) == 1
+
+    await outbox.save_notification(
+        NotificationOutboxItem(
+            "alert:bad_expiry", "owner", "watch", "title", "body", now, {"expires_at": "not-a-date"}
+        )
+    )
+    assert (await dispatcher.dispatch_pending(now=now)).delivered_count == 1
+    assert sender.sent_messages[-1]["ttl_seconds"] == 86400
 
 
 # --- 6. Device API Endpoints Tests ---
@@ -886,6 +1051,93 @@ async def test_internal_notification_process_endpoint() -> None:
         assert "claimed" in data
         assert "delivered" in data
         assert "failed" in data
+
+
+@pytest.mark.anyio
+async def test_internal_route_sends_one_queued_alert_to_one_registered_device() -> None:
+    """Exercise the HTTP route, outbox claim, device lookup, FCM and final state together."""
+    client = MockFirestoreClient()
+    outbox = FirestoreNotificationOutbox(cast(Any, client))
+    devices = FirestoreDeviceRepository(cast(Any, client))
+    sender = FakeFcmSender()
+    now = datetime.now(UTC)
+    await devices.register_device(
+        DeviceRecord("phone", "owner", "token", DevicePlatform.ANDROID, True, now, now)
+    )
+    await outbox.save_notification(
+        NotificationOutboxItem(
+            "alert:route_e2e",
+            "owner",
+            "watch",
+            "Train 06030",
+            "AVL 9",
+            now,
+            {"type": "alert_triggered"},
+        )
+    )
+    app = create_app(
+        settings=AppSettings(app_env="test"),
+        notification_dispatcher_service=NotificationDispatcherService(
+            outbox=outbox, device_repository=devices, fcm_sender=sender
+        ),
+    )
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as http:
+        response = await http.post(
+            "/api/v1/internal/notifications/dispatch", json={"batch_size": 20, "lease_seconds": 60}
+        )
+    assert response.status_code == 200
+    assert response.json()["claimed"] == 1
+    assert response.json()["delivered"] == 1
+    assert len(sender.sent_messages) == 1
+    assert sender.sent_messages[0]["tokens"] == ["token"]
+    stored = await outbox.get_by_key("alert:route_e2e")
+    assert stored is not None and stored.status is NotificationDeliveryStatus.DELIVERED
+    assert (
+        client._store["notificationOutbox__docs"]["alert:route_e2e"]["deliveryStage"]
+        == "accepted_by_fcm"
+    )
+
+
+@pytest.mark.anyio
+async def test_dispatcher_caps_parallel_fcm_sends() -> None:
+    class SlowSender:
+        def __init__(self) -> None:
+            self.active = 0
+            self.peak = 0
+
+        async def send_multicast(
+            self,
+            *,
+            tokens: list[str],
+            title: str,
+            body: str,
+            data: dict[str, str],
+            ttl_seconds: int = 86400,
+        ) -> FcmDeliveryResult:
+            self.active += 1
+            self.peak = max(self.peak, self.active)
+            await asyncio.sleep(0.01)
+            self.active -= 1
+            return FcmDeliveryResult(len(tokens), 0, accepted_tokens=tokens)
+
+    client = MockFirestoreClient()
+    outbox = FirestoreNotificationOutbox(cast(Any, client))
+    devices = FirestoreDeviceRepository(cast(Any, client))
+    now = datetime.now(UTC)
+    await devices.register_device(
+        DeviceRecord("phone", "owner", "token", DevicePlatform.ANDROID, True, now, now)
+    )
+    for i in range(7):
+        await outbox.save_notification(
+            NotificationOutboxItem(f"alert:parallel:{i}", "owner", "watch", "t", "b", now)
+        )
+    sender = SlowSender()
+    dispatcher = NotificationDispatcherService(
+        outbox=outbox, device_repository=devices, fcm_sender=sender
+    )
+    result = await dispatcher.dispatch_pending(batch_size=7, now=now)
+    assert result.delivered_count == 7
+    assert sender.peak == 5
 
 
 @pytest.mark.anyio

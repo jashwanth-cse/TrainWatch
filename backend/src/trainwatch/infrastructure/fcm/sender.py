@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import asyncio
+from datetime import timedelta
 from typing import Any
 
 from trainwatch.ports.fcm import FcmDeliveryResult
@@ -23,20 +25,25 @@ class FakeFcmSender:
         title: str,
         body: str,
         data: dict[str, str],
+        ttl_seconds: int = 86400,
     ) -> FcmDeliveryResult:
         """Record the multicast delivery attempt without calling external services."""
         if self.simulate_failure:
             raise RuntimeError("simulated_fcm_network_failure")
 
         unregistered: list[str] = []
+        accepted: list[str] = []
+        rejected: list[str] = []
         success = 0
         failure = 0
 
         for token in tokens:
             if token in self.invalid_tokens:
                 unregistered.append(token)
+                rejected.append(token)
                 failure += 1
             else:
+                accepted.append(token)
                 success += 1
 
         self.sent_messages.append(
@@ -47,6 +54,7 @@ class FakeFcmSender:
                 "data": dict(data),
                 "success_count": success,
                 "failure_count": failure,
+                "ttl_seconds": ttl_seconds,
             }
         )
 
@@ -54,6 +62,9 @@ class FakeFcmSender:
             success_count=success,
             failure_count=failure,
             unregistered_tokens=unregistered,
+            accepted_tokens=accepted,
+            rejected_tokens=rejected,
+            error_codes=["unregistered"] * failure,
         )
 
 
@@ -71,6 +82,7 @@ class FirebaseFcmSender:
         title: str,
         body: str,
         data: dict[str, str],
+        ttl_seconds: int = 86400,
     ) -> FcmDeliveryResult:
         """Deliver multicast push via firebase_admin.messaging."""
         if not tokens:
@@ -85,6 +97,7 @@ class FirebaseFcmSender:
 
             android_config = messaging.AndroidConfig(
                 priority="high",
+                ttl=timedelta(seconds=ttl_seconds),
                 notification=messaging.AndroidNotification(
                     channel_id="trainwatch-alerts",
                     color="#1E3A8A",
@@ -99,10 +112,20 @@ class FirebaseFcmSender:
                 data=data,
                 android=android_config,
             )
-            response = messaging.send_each_for_multicast(message, app=self._app)
+            response = await asyncio.to_thread(
+                messaging.send_each_for_multicast, message, app=self._app
+            )
 
             unregistered: list[str] = []
+            accepted: list[str] = []
+            rejected: list[str] = []
+            error_codes: list[str] = []
             for idx, res in enumerate(response.responses):
+                if res.success:
+                    accepted.append(tokens[idx])
+                else:
+                    rejected.append(tokens[idx])
+                    error_codes.append(str(getattr(res.exception, "code", "unknown")))
                 if not res.success and res.exception:
                     code = getattr(res.exception, "code", "")
                     if (
@@ -119,6 +142,9 @@ class FirebaseFcmSender:
                 success_count=response.success_count,
                 failure_count=response.failure_count,
                 unregistered_tokens=unregistered,
+                accepted_tokens=accepted,
+                rejected_tokens=rejected,
+                error_codes=error_codes,
             )
         except Exception as err:
             raise RuntimeError(f"FCM delivery error: {err}") from err

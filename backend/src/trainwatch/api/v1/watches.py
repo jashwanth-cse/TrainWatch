@@ -15,6 +15,7 @@ from trainwatch.api.ownership import require_owner
 from trainwatch.domain.alerts import AlertCondition, AlertKind
 from trainwatch.domain.availability import AvailabilityStatus
 from trainwatch.domain.watch import IST, TrainQuery, Watch, WatchStatus, compute_departure_at
+from trainwatch.ports.devices import DeviceRepository
 from trainwatch.ports.identity import AuthenticatedUser
 from trainwatch.ports.watches import WatchRepository
 
@@ -191,6 +192,7 @@ async def list_watches(
 @router.post("", response_model=WatchResponse, status_code=status.HTTP_201_CREATED)
 async def create_watch(
     payload: CreateWatchPayload,
+    request: Request,
     user: Annotated[AuthenticatedUser, Depends(get_current_user)],
     repo: Annotated[WatchRepository, Depends(get_repository)],
 ) -> Any:
@@ -239,6 +241,22 @@ async def create_watch(
             code="validation_error",
             message="Cannot create an alert for a train that has already departed",
         )
+
+    if request.app.state.settings.require_registered_device_for_alerts:
+        devices: DeviceRepository | None = request.app.state.device_repository
+        if devices is None:
+            raise ApiError(
+                status_code=503,
+                code="service_unavailable",
+                message="Notification registration service is unavailable",
+            )
+        active = await devices.get_user_devices(user.uid)
+        if not any(device.active and device.fcm_token for device in active):
+            raise ApiError(
+                status_code=409,
+                code="notification_registration_required",
+                message="Enable notifications and reopen TrainWatch before creating this alert",
+            )
 
     await repo.save(new_watch)
     return _serialize_watch(new_watch)
