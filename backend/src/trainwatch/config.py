@@ -32,6 +32,7 @@ class AppSettings:
     scheduler_service_account: str = ""
     scheduler_oidc_audience: str = ""
     app_check_allowed_app_ids: tuple[str, ...] = ()
+    require_registered_device_for_alerts: bool = False
 
     @classmethod
     def from_environment(cls) -> AppSettings:
@@ -87,6 +88,10 @@ class AppSettings:
             for value in os.getenv("APP_CHECK_ALLOWED_APP_IDS", "").split(",")
             if value.strip()
         )
+        require_registered_device_for_alerts = os.getenv(
+            "REQUIRE_REGISTERED_DEVICE_FOR_ALERTS",
+            "true" if app_env in {"staging", "production"} else "false",
+        ).strip().lower() in {"1", "true", "yes"}
 
         if app_env not in _APP_ENVIRONMENTS:
             raise ValueError("APP_ENV must be one of: local, test, staging, production")
@@ -112,4 +117,5 @@ class AppSettings:
             scheduler_service_account=scheduler_service_account,
             scheduler_oidc_audience=scheduler_oidc_audience,
             app_check_allowed_app_ids=app_check_allowed_app_ids,
+            require_registered_device_for_alerts=require_registered_device_for_alerts,
         )

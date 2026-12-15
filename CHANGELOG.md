@@ -2,6 +2,10 @@
 
 Notable changes to the public Android app are summarized here. Download current and previous APKs from [GitHub Releases](https://github.com/jashwanth-cse/TrainWatch/releases).
 
+## v2.6.3 — 2026-12-10
+
+- Replaced the default Expo launch symbol with the TrainWatch splash artwork on Android.
+
 ## v2.6.2 — 2026-12-02
 
 - Improved push-token registration after an app update and on return to the foreground.

@@ -137,7 +137,13 @@ class InMemoryNotificationOutbox:
     ) -> list[Any]:
         return []
 
-    async def mark_delivered(self, *, idempotency_key: str, sent_at: datetime) -> None:
+    async def mark_delivered(
+        self,
+        *,
+        idempotency_key: str,
+        sent_at: datetime,
+        delivery_details: dict[str, Any] | None = None,
+    ) -> None:
         pass
 
     async def mark_failed(
@@ -147,6 +153,7 @@ class InMemoryNotificationOutbox:
         error: str,
         retry_at: datetime | None,
         now: datetime,
+        delivery_details: dict[str, Any] | None = None,
     ) -> None:
         pass
 

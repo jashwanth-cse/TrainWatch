@@ -13,10 +13,14 @@ class FcmDeliveryResult:
     success_count: int
     failure_count: int
     unregistered_tokens: list[str] = field(default_factory=list)
+    # Tokens are used only inside the dispatcher; persistence stores a hash.
+    accepted_tokens: list[str] = field(default_factory=list)
+    rejected_tokens: list[str] = field(default_factory=list)
+    error_codes: list[str] = field(default_factory=list)
 
     @property
     def is_partial_or_total_success(self) -> bool:
-        """Return True if at least one device received the notification."""
+        """Return True if FCM accepted at least one device send."""
         return self.success_count > 0
 
 
@@ -30,6 +34,7 @@ class FcmSender(Protocol):
         title: str,
         body: str,
         data: dict[str, str],
+        ttl_seconds: int = 86400,
     ) -> FcmDeliveryResult:
         """Deliver push message to multiple device tokens."""
         ...

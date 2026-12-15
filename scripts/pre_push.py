@@ -149,6 +149,18 @@ def _run_mobile_pipeline() -> bool:
     return True
 
 
+def _run_website_pipeline(py_bin: str) -> bool:
+    """Validate the published HTML and shared railway-scene JavaScript."""
+    _log("--- Starting Website Quality Pipeline ---")
+    if _run_cmd([py_bin, str(ROOT_DIR / "scripts" / "check_site.py")], ROOT_DIR):
+        return False
+    node_bin = shutil.which("node")
+    if not node_bin:
+        _log("Node.js is required to syntax-check the website script.")
+        return False
+    return _run_cmd([node_bin, "--check", "site/train-scene.js"], ROOT_DIR) == 0
+
+
 def _stage_auto_fixes() -> None:
     """Stage any files modified by auto-formatters or lockfile synchronizers."""
     diff_proc = subprocess.run(
@@ -179,6 +191,10 @@ def main() -> int:
 
     if not _run_mobile_pipeline():
         _log("ABORTING PUSH: Mobile verification checks failed.")
+        return 1
+
+    if not _run_website_pipeline(py_bin):
+        _log("ABORTING PUSH: Website verification checks failed.")
         return 1
 
     _stage_auto_fixes()

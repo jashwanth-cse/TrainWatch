@@ -38,6 +38,40 @@ resource "google_monitoring_alert_policy" "cloud_run_errors" {
   }
 }
 
+# Count only exceptional delivery transitions. Routine checks and successful
+# sends do not generate Firestore audit rows or monitoring metric points.
+resource "google_logging_metric" "notification_pipeline_errors" {
+  name   = "trainwatch-notification-errors-${var.environment}"
+  filter = "resource.type=\"cloud_run_revision\" AND resource.labels.service_name=\"${google_cloud_run_v2_service.api.name}\" AND (textPayload:\"reminder_query_failed\" OR textPayload:\"reminder_check_failed\" OR textPayload:\"fcm_send_failed\" OR textPayload:\"fcm_rejected\" OR textPayload:\"no_registered_device\")"
+}
+
+resource "google_monitoring_alert_policy" "notification_pipeline_errors" {
+  display_name = "TrainWatch notification delivery needs attention (${var.environment})"
+  combiner     = "OR"
+
+  conditions {
+    display_name = "A reminder check or notification delivery failed"
+
+    condition_threshold {
+      filter          = "resource.type = \"cloud_run_revision\" AND metric.type = \"logging.googleapis.com/user/${google_logging_metric.notification_pipeline_errors.name}\""
+      duration        = "0s"
+      comparison      = "COMPARISON_GT"
+      threshold_value = 0
+
+      aggregations {
+        alignment_period   = "300s"
+        per_series_aligner = "ALIGN_SUM"
+      }
+    }
+  }
+
+  notification_channels = [google_monitoring_notification_channel.email.name]
+
+  alert_strategy {
+    auto_close = "1800s"
+  }
+}
+
 # Cloud Billing Budget with threshold notifications (optional, requires billing_account_id)
 resource "google_billing_budget" "staging_budget" {
   count = var.billing_account_id != "" ? 1 : 0

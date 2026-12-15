@@ -1,8 +1,10 @@
 """FastAPI application factory with credential-free dependency injection."""
 
 import asyncio
+import json
+import logging
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Any
 
 from fastapi import FastAPI
@@ -29,6 +31,8 @@ from trainwatch.ports.identity import TokenVerifier
 from trainwatch.ports.watches import WatchRepository
 from trainwatch.services.notification_dispatcher import NotificationDispatcherService
 from trainwatch.services.worker import DispatcherService, WorkerService
+
+_notification_logger = logging.getLogger("trainwatch.notification.supervisor")
 
 
 class FirestoreWatchDispatcher:
@@ -73,7 +77,10 @@ class FirestoreWatchDispatcher:
                     }
                 )
             docs = await query.get()
-        except Exception:
+        except Exception as err:
+            _notification_logger.error(
+                json.dumps({"event": "reminder_query_failed", "reason": type(err).__name__})
+            )
             return 0
 
         from trainwatch.domain.alerts import (
@@ -186,6 +193,8 @@ class FirestoreWatchDispatcher:
                         "status": status_val,
                         "event_kind": eval_result.event_kind.value,
                     }
+                    departure_at = watch.effective_departure_at()
+                    outbox_data["expires_at"] = departure_at.astimezone(UTC).isoformat()
                     outbox_item = NotificationOutboxItem(
                         idempotency_key=idempotency_key,
                         owner_id=watch.owner_id,
@@ -220,7 +229,10 @@ class FirestoreWatchDispatcher:
 
                 if hasattr(doc_ref, "update"):
                     await doc_ref.update(update_fields)  # type: ignore[union-attr]
-            except Exception:
+            except Exception as err:
+                _notification_logger.error(
+                    json.dumps({"event": "reminder_check_failed", "reason": type(err).__name__})
+                )
                 return 1
             return 1
 

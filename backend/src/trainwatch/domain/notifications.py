@@ -62,6 +62,7 @@ class NotificationRecord:
     last_error: str | None = None
     lease_until: datetime | None = None
     data: dict[str, str] = field(default_factory=dict)
+    accepted_token_hashes: tuple[str, ...] = ()
 
     def __post_init__(self) -> None:
         """Ensure non-empty mandatory IDs."""
