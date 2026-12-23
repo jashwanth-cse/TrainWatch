@@ -2,6 +2,11 @@
 
 Notable changes to the public Android app are summarized here. Download current and previous APKs from [GitHub Releases](https://github.com/jashwanth-cse/TrainWatch/releases).
 
+## v2.6.4 — 2026-12-23
+
+- Show a clear offline or retry state when seat alerts cannot be loaded, instead of incorrectly saying no alerts are configured.
+- Keep the last loaded alerts visible with a stale-data notice if a refresh fails.
+
 ## v2.6.3 — 2026-12-10
 
 - Replaced the default Expo launch symbol with the TrainWatch splash artwork on Android.

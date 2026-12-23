@@ -53,6 +53,16 @@ def test_settings_falls_back_to_gcp_project(monkeypatch: pytest.MonkeyPatch) -> 
     assert settings.project_id == "fallback-project"
 
 
+def test_alert_registration_guard_defaults_on_for_deployed_backends(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.setenv("APP_ENV", "staging")
+    monkeypatch.delenv("REQUIRE_REGISTERED_DEVICE_FOR_ALERTS", raising=False)
+    assert AppSettings.from_environment().require_registered_device_for_alerts is True
+    monkeypatch.setenv("REQUIRE_REGISTERED_DEVICE_FOR_ALERTS", "false")
+    assert AppSettings.from_environment().require_registered_device_for_alerts is False
+
+
 @pytest.mark.parametrize(
     ("name", "value", "message"),
     [

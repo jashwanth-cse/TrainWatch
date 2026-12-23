@@ -107,6 +107,51 @@ async def test_create_watch_success() -> None:
 
 
 @pytest.mark.anyio
+async def test_create_watch_requires_registered_device_when_guard_is_enabled() -> None:
+    repo = InMemoryWatchRepository()
+    app = create_app(
+        AppSettings(app_env="test", require_registered_device_for_alerts=True),
+        token_verifier=FakeTokenVerifier({"ticket-a": "user-a"}),
+        watch_repository=repo,
+    )
+    payload = {
+        "train_number": "12661",
+        "source": "MS",
+        "destination": "TEN",
+        "journey_date": "2099-11-15",
+        "travel_class": "3A",
+        "condition": {"kind": "seats_below", "maximum_position": 10},
+    }
+    headers = {"Authorization": "Bearer ticket-a"}
+    unavailable = await request(app, "POST", "/api/v1/watches", json_body=payload, headers=headers)
+    assert unavailable.status_code == 503
+
+    class Devices:
+        def __init__(self) -> None:
+            self.registered: list[Any] = []
+
+        async def get_user_devices(self, owner_id: str) -> list[Any]:
+            assert owner_id == "user-a"
+            return self.registered
+
+    devices = Devices()
+    app.state.device_repository = devices
+    missing = await request(app, "POST", "/api/v1/watches", json_body=payload, headers=headers)
+    assert missing.status_code == 409
+    assert missing.json()["error"]["code"] == "notification_registration_required"
+    assert not repo.watches
+
+    from trainwatch.domain.notifications import DevicePlatform, DeviceRecord
+
+    now = datetime.now(UTC)
+    devices.registered = [
+        DeviceRecord("phone", "user-a", "token", DevicePlatform.ANDROID, True, now, now)
+    ]
+    created = await request(app, "POST", "/api/v1/watches", json_body=payload, headers=headers)
+    assert created.status_code == 201
+
+
+@pytest.mark.anyio
 async def test_create_watch_with_threshold_condition() -> None:
     """Reject RAC/WL threshold alerts under the AVL-only policy and accept AVL thresholds."""
     repo = InMemoryWatchRepository()

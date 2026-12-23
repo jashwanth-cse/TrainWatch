@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
-from typing import Protocol
+from typing import Any, Protocol
 
 from trainwatch.domain.notifications import NotificationRecord
 
@@ -52,7 +52,13 @@ class NotificationOutbox(Protocol):
         """Claim a batch of pending/due notifications under lease."""
         ...
 
-    async def mark_delivered(self, *, idempotency_key: str, sent_at: datetime) -> None:
+    async def mark_delivered(
+        self,
+        *,
+        idempotency_key: str,
+        sent_at: datetime,
+        delivery_details: dict[str, Any] | None = None,
+    ) -> None:
         """Mark notification as delivered."""
         ...
 
@@ -63,6 +69,7 @@ class NotificationOutbox(Protocol):
         error: str,
         retry_at: datetime | None,
         now: datetime,
+        delivery_details: dict[str, Any] | None = None,
     ) -> None:
         """Record delivery failure and schedule retry or mark terminal."""
         ...

@@ -137,7 +137,13 @@ class InMemoryNotificationOutbox:
     ) -> list[Any]:
         return []
 
-    async def mark_delivered(self, *, idempotency_key: str, sent_at: datetime) -> None:
+    async def mark_delivered(
+        self,
+        *,
+        idempotency_key: str,
+        sent_at: datetime,
+        delivery_details: dict[str, Any] | None = None,
+    ) -> None:
         pass
 
     async def mark_failed(
@@ -147,6 +153,7 @@ class InMemoryNotificationOutbox:
         error: str,
         retry_at: datetime | None,
         now: datetime,
+        delivery_details: dict[str, Any] | None = None,
     ) -> None:
         pass
 
@@ -829,7 +836,9 @@ async def test_internal_worker_endpoint_success_and_validation() -> None:
     outbox = InMemoryNotificationOutbox()
     provider = FakeAvailabilityProvider()
 
-    watch = _sample_watch(watch_id="w1", created_at=now)
+    watch = _sample_watch(
+        watch_id="w1", created_at=now, journey_date=(now + timedelta(days=1)).date()
+    )
     await watch_repo.save(watch)
     await job_repo.save(
         JobRecord(
