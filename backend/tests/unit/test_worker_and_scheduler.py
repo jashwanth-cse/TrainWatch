@@ -836,7 +836,9 @@ async def test_internal_worker_endpoint_success_and_validation() -> None:
     outbox = InMemoryNotificationOutbox()
     provider = FakeAvailabilityProvider()
 
-    watch = _sample_watch(watch_id="w1", created_at=now)
+    watch = _sample_watch(
+        watch_id="w1", created_at=now, journey_date=(now + timedelta(days=1)).date()
+    )
     await watch_repo.save(watch)
     await job_repo.save(
         JobRecord(
