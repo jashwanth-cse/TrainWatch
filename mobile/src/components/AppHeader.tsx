@@ -11,21 +11,15 @@ interface AppHeaderProps {
 
 /**
  * Top Adaptive App Header
- * Displays the complete TrainWatch brand logo (circular emblem + wordmark together from android-icon-foreground.png)
- * smoothly blending into the blue atmosphere with medium spacing.
+ * Displays the app symbol with the existing TrainWatch wordmark.
  */
 export const AppHeader: React.FC<AppHeaderProps> = ({ includeTopInset = false, compact = false }) => {
   const insets = useSafeAreaInsets();
 
   return (
     <View style={[styles.container, includeTopInset && { paddingTop: Math.max(insets.top, 8) }]}>
-      <Image
-        source={require('../../assets/android-icon-foreground.png')}
-        style={[styles.brandLogo, compact && styles.brandLogoCompact]}
-        resizeMode="contain"
-        accessibilityRole="image"
-        accessibilityLabel="TrainWatch"
-      />
+      <Image source={require('../../assets/android-icon-foreground.png')} style={[styles.symbol, compact && styles.symbolCompact]} resizeMode="contain" accessibilityRole="image" accessibilityLabel="TrainWatch app icon" />
+      <Image source={require('../../assets/brand-wordmark.png')} style={[styles.wordmark, compact && styles.wordmarkCompact]} resizeMode="contain" accessibilityRole="image" accessibilityLabel="TrainWatch" />
     </View>
   );
 };
@@ -37,12 +31,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: spacing.lg,
     paddingBottom: 2,
   },
-  brandLogo: {
-    width: 205,
-    height: 205,
-  },
-  brandLogoCompact: {
-    width: 175,
-    height: 175,
-  },
+  symbol: { width: 148, height: 148 },
+  symbolCompact: { width: 128, height: 128 },
+  wordmark: { width: 222, height: 44, marginTop: -13 },
+  wordmarkCompact: { width: 196, height: 39, marginTop: -12 },
 });

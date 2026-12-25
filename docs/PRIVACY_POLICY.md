@@ -23,11 +23,11 @@ The data above is used to answer journey searches, produce route suggestions, ke
 
 ## Services involved
 
-TrainWatch uses Google Firebase Authentication, App Check, Cloud Messaging, and Firestore; Google Cloud hosting; Microsoft Clarity; and train-data providers needed to answer a search. Their processing may occur under their own privacy terms and in locations outside India. TrainWatch does not intentionally send your alert's push token to train-data providers.
+TrainWatch uses Google Firebase Authentication, App Check, Cloud Messaging, and Firestore; Google Cloud hosting; Microsoft Clarity; and independent train-data providers needed to answer a search. Station lookup uses ixigo data. Train search and seat availability use ConfirmTkt data. The TrainWatch schedule CDN serves stops and timings obtained by the transport service from redBus; ConfirmTkt is not the schedule source. Their processing may occur under their own privacy terms and in locations outside India. TrainWatch does not intentionally send your alert's push token to train-data providers. Mention of these providers does not imply affiliation or endorsement.
 
 ## Retention and your choices
 
-You can remove a seat alert in the app. To request deletion or access to data associated with your anonymous app session, contact [26jashwanth@gmail.com](mailto:26jashwanth@gmail.com) **before clearing the app's data or uninstalling it**, if possible, so the session can be identified. The app does not yet offer a self-service account deletion screen. Some diagnostic, delivery, and provider records may remain for operational or legal reasons after an alert is removed.
+You can remove a seat alert in the app. TrainWatch 2.7.0 and later also lets you delete the current anonymous account and associated TrainWatch alerts and device registrations from the home screen menu. See the [data deletion page](https://trainwatch.jashh.me/delete-data/) or contact [26jashwanth@gmail.com](mailto:26jashwanth@gmail.com) if you no longer have access. Contact us before clearing app data if possible so the old session can be identified. Some diagnostic and provider records may remain for operational or legal reasons.
 
 A precise retention schedule for each backend and analytics record has **not yet been confirmed**. The operator must confirm and publish one before relying on this policy as a complete final notice. Requests will be handled in accordance with applicable law.
 

@@ -1,10 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import {
-  View,
-  Text,
-  StyleSheet,
-  Animated,
-} from 'react-native';
+import { Animated, StyleSheet, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 
 interface SplashScreenProps {
@@ -12,218 +7,72 @@ interface SplashScreenProps {
   onAnimationComplete: () => void;
 }
 
-const FULL_TITLE = 'TrainWatch';
-const FULL_TAGLINE = 'Watch Shift Board.';
-const TITLE_CHAR_DELAY = 60;
-const TAGLINE_CHAR_DELAY = 45;
-const INTER_PHASE_PAUSE = 160;
-
-const isTestEnv = typeof setTimeout === 'undefined';
-
-/**
- * Minimalist Editorial Typing Splash Screen
- *
- * Sequence:
- * 1. Clean, focused white canvas with dark status bar.
- * 2. "TrainWatch" types out in normal, crisp black typography.
- * 3. A rhythmic pause, then "Watch Shift Board." types out smoothly below.
- * 4. A subtle terminal-style cursor blinks during typing.
- * 5. Smooth animated fade transition into the app.
- */
-export const SplashScreen: React.FC<SplashScreenProps> = ({
-  readyToDismiss,
-  onAnimationComplete,
-}) => {
+/** A short signal sequence: a single T, three lights, then the full brand. */
+export const SplashScreen: React.FC<SplashScreenProps> = ({ readyToDismiss, onAnimationComplete }) => {
   const [entranceComplete, setEntranceComplete] = useState(false);
-  const [typedTitleLength, setTypedTitleLength] = useState(() => (isTestEnv ? FULL_TITLE.length : 0));
-  const [typedTaglineLength, setTypedTaglineLength] = useState(() => (isTestEnv ? FULL_TAGLINE.length : 0));
-
-  const [cursorOpacity] = useState(() => new Animated.Value(1));
   const [containerOpacity] = useState(() => new Animated.Value(1));
+  const [letterOpacity] = useState(() => new Animated.Value(0));
+  const [letterScale] = useState(() => new Animated.Value(0.86));
+  const [lights] = useState(() => [new Animated.Value(0), new Animated.Value(0), new Animated.Value(0)]);
+  const [wordmarkOpacity] = useState(() => new Animated.Value(0));
+  const [wordmarkY] = useState(() => new Animated.Value(14));
+  const [taglineOpacity] = useState(() => new Animated.Value(0));
 
-  // 1. Subtle rhythmic cursor blink loop & coordinated entrance duration
   useEffect(() => {
-    const cursorLoop = Animated.loop(
-      Animated.sequence([
-        Animated.timing(cursorOpacity, {
-          toValue: 0.1,
-          duration: 420,
-          useNativeDriver: true,
-        }),
-        Animated.timing(cursorOpacity, {
-          toValue: 1,
-          duration: 420,
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    cursorLoop.start();
-
-    // 2. Entrance sequence timing
-    const entranceDuration =
-      FULL_TITLE.length * TITLE_CHAR_DELAY +
-      INTER_PHASE_PAUSE +
-      FULL_TAGLINE.length * TAGLINE_CHAR_DELAY +
-      450;
-
     const entrance = Animated.sequence([
-      Animated.delay(entranceDuration),
+      Animated.parallel([
+        Animated.timing(letterOpacity, { toValue: 1, duration: 260, useNativeDriver: true }),
+        Animated.timing(letterScale, { toValue: 1, duration: 360, useNativeDriver: true }),
+      ]),
+      ...lights.map((light) => Animated.timing(light, { toValue: 1, duration: 170, useNativeDriver: true })),
+      Animated.parallel([
+        Animated.timing(letterOpacity, { toValue: 0, duration: 220, useNativeDriver: true }),
+        Animated.timing(wordmarkOpacity, { toValue: 1, duration: 420, useNativeDriver: true }),
+        Animated.timing(wordmarkY, { toValue: 0, duration: 420, useNativeDriver: true }),
+      ]),
+      Animated.timing(taglineOpacity, { toValue: 1, duration: 280, useNativeDriver: true }),
+      Animated.delay(300),
     ]);
-
     entrance.start(({ finished }) => {
-      if (finished) {
-        setEntranceComplete(true);
-      }
+      if (finished) setEntranceComplete(true);
     });
+    return () => entrance.stop();
+  }, [letterOpacity, letterScale, lights, taglineOpacity, wordmarkOpacity, wordmarkY]);
 
-    return () => {
-      cursorLoop.stop();
-      entrance.stop();
-    };
-  }, [cursorOpacity]);
-
-  // 3. Typing animation character state progression
-  useEffect(() => {
-    if (typeof setTimeout === 'undefined') return;
-
-    let timer: ReturnType<typeof setTimeout> | null = null;
-
-    if (typedTitleLength < FULL_TITLE.length) {
-      timer = setTimeout(() => {
-        setTypedTitleLength((prev) => prev + 1);
-      }, TITLE_CHAR_DELAY);
-    } else if (typedTaglineLength < FULL_TAGLINE.length) {
-      const delay = typedTaglineLength === 0 ? INTER_PHASE_PAUSE : TAGLINE_CHAR_DELAY;
-      timer = setTimeout(() => {
-        setTypedTaglineLength((prev) => prev + 1);
-      }, delay);
-    }
-
-    return () => {
-      if (timer && typeof clearTimeout !== 'undefined') {
-        clearTimeout(timer);
-      }
-    };
-  }, [typedTitleLength, typedTaglineLength]);
-
-  // 4. Smooth exit transition into the app
   useEffect(() => {
     if (!entranceComplete || !readyToDismiss) return;
-
-    const exit = Animated.timing(containerOpacity, {
-      toValue: 0,
-      duration: 380,
-      useNativeDriver: true,
-    });
+    const exit = Animated.timing(containerOpacity, { toValue: 0, duration: 320, useNativeDriver: true });
     exit.start(({ finished }) => {
       if (finished) onAnimationComplete();
     });
     return () => exit.stop();
   }, [containerOpacity, entranceComplete, onAnimationComplete, readyToDismiss]);
 
-  const displayedTitle = entranceComplete
-    ? FULL_TITLE
-    : FULL_TITLE.slice(0, typedTitleLength);
-
-  const displayedTagline = entranceComplete
-    ? FULL_TAGLINE
-    : FULL_TAGLINE.slice(0, typedTaglineLength);
-
-  const isTypingTitle = typedTitleLength < FULL_TITLE.length;
-  const isTypingTagline =
-    !isTypingTitle && typedTaglineLength < FULL_TAGLINE.length;
-  const isTypingFinished =
-    typedTitleLength >= FULL_TITLE.length &&
-    typedTaglineLength >= FULL_TAGLINE.length;
-
   return (
     <Animated.View style={[styles.container, { opacity: containerOpacity }]}>
       <StatusBar style="dark" />
-
-      <View style={styles.contentWrap}>
-        {/* Main Title Row with Typewriter Effect */}
-        <View style={styles.titleRow}>
-          <Text style={styles.brandTitle}>{displayedTitle}</Text>
-          {isTypingTitle && (
-            <Animated.View style={[styles.titleCursor, { opacity: cursorOpacity }]} />
-          )}
-        </View>
-
-        {/* Tagline Row with Typewriter Effect */}
-        <View style={styles.taglineRow}>
-          <Text style={styles.taglineText}>
-            {displayedTagline || (isTypingTitle ? '' : ' ')}
-          </Text>
-          {(isTypingTagline || (!isTypingTitle && !isTypingFinished)) && (
-            <Animated.View style={[styles.taglineCursor, { opacity: cursorOpacity }]} />
-          )}
-        </View>
-
-        {/* Minimal accent line anchor */}
-        <View style={styles.accentAnchor} />
+      <View style={styles.brandArea}>
+        <Animated.Image source={require('../../assets/standalone-t.png')} resizeMode="contain" accessibilityLabel="TrainWatch T" style={[styles.letter, { opacity: letterOpacity, transform: [{ scale: letterScale }] }]} />
+        <Animated.Image source={require('../../assets/brand-wordmark.png')} resizeMode="contain" accessibilityLabel="TrainWatch" style={[styles.wordmark, { opacity: wordmarkOpacity, transform: [{ translateY: wordmarkY }] }]} />
       </View>
+      <View style={styles.lights} accessibilityLabel="TrainWatch signal lights">
+        {lights.map((light, index) => <Animated.View key={index} style={[styles.light, index === 2 && styles.goLight, { opacity: light }]} />)}
+      </View>
+      <Animated.View style={[styles.taglineWrap, { opacity: taglineOpacity }]}>
+        <Text style={styles.tagline}>Watch. Board. Shift.</Text>
+      </Animated.View>
     </Animated.View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    ...StyleSheet.absoluteFill,
-    zIndex: 9999,
-    justifyContent: 'center',
-    alignItems: 'center',
-    backgroundColor: '#FFFFFF',
-  },
-  contentWrap: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 24,
-  },
-  titleRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    minHeight: 46,
-  },
-  brandTitle: {
-    fontSize: 36,
-    fontWeight: '700',
-    color: '#000000',
-    letterSpacing: -0.5,
-  },
-  titleCursor: {
-    width: 3,
-    height: 32,
-    backgroundColor: '#000000',
-    marginLeft: 3,
-    borderRadius: 1,
-  },
-  taglineRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: 10,
-    minHeight: 28,
-  },
-  taglineText: {
-    fontSize: 17,
-    fontWeight: '600',
-    color: '#000000',
-    letterSpacing: 1.2,
-  },
-  taglineCursor: {
-    width: 2,
-    height: 18,
-    backgroundColor: '#000000',
-    marginLeft: 3,
-    borderRadius: 1,
-  },
-  accentAnchor: {
-    width: 32,
-    height: 2,
-    backgroundColor: '#000000',
-    marginTop: 22,
-    opacity: 0.12,
-    borderRadius: 1,
-  },
+  container: { ...StyleSheet.absoluteFill, zIndex: 9999, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC', paddingHorizontal: 24 },
+  brandArea: { width: '100%', maxWidth: 340, height: 145, alignItems: 'center', justifyContent: 'center' },
+  letter: { position: 'absolute', width: 132, height: 132 },
+  wordmark: { position: 'absolute', width: '100%', height: 142 },
+  lights: { height: 20, flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8 },
+  light: { width: 8, height: 8, borderRadius: 4, backgroundColor: '#2563EB' },
+  goLight: { backgroundColor: '#10B981' },
+  taglineWrap: { position: 'absolute', top: '62%', paddingHorizontal: 12 },
+  tagline: { color: '#0A1E4A', fontSize: 18, fontWeight: '700', letterSpacing: 0.5, textAlign: 'center' },
 });

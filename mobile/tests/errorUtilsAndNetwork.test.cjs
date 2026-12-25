@@ -110,6 +110,15 @@ test('sanitizeError: handles server 5xx errors cleanly', () => {
   assert.equal(result.userMessage.includes('temporarily unavailable'), true);
 });
 
+test('sanitizeError: hides native App Check throttling details', () => {
+  const { sanitizeError } = loadModule('../src/utils/errorUtils.ts');
+  const result = sanitizeError(new Error('[appCheck/token-error] com.google.firebase.FirebaseException: Too many attempts.'));
+  assert.equal(result.userMessage, 'Too many requests. Please try again later.');
+  assert.equal(result.userMessage.includes('firebase'), false);
+  assert.equal(sanitizeError(new Error('[appCheck/token-error] provider failed')).userMessage,
+    'App verification is temporarily unavailable. Please try again later.');
+});
+
 test('pingInternetReachability: returns true when Google captive portal returns 204 or 200', async () => {
   const mockFetch = async () => ({
     status: 204,

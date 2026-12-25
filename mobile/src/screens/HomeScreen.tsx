@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import { analyticsService } from '../services/analyticsService';
 import { resolveQuota } from '../utils/quota';
 import { AppHeader } from '../components/AppHeader';
+import { AppMenu } from '../components/AppMenu';
 import {
   Station,
   getLastSearch,
@@ -39,6 +40,7 @@ import {
   ArrowRight,
   Bell,
   Route,
+  Menu,
 } from 'lucide-react-native';
 import {
   addNetworkListener,
@@ -52,6 +54,7 @@ const MULTILEG_CLASSES = ['All Classes', 'SL', '3A', '2A', '1A', '3E', 'CC', '2S
 export const HomeScreen: React.FC = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [menuVisible, setMenuVisible] = useState(false);
 
   // Tomorrow as dynamic default date
   const tomorrow = new Date();
@@ -75,7 +78,7 @@ export const HomeScreen: React.FC = () => {
   const [isOnline, setIsOnline] = useState(true);
   const [activeTab, setActiveTab] = useState<'track' | 'multileg'>('track');
 
-  // Precise side-to-side swipe responder for switching between Track Seat and Multi leg
+  // Precise side-to-side swipe responder for switching between Track Seat and Multi Split
   const panResponder = useMemo(
     () =>
       PanResponder.create({
@@ -87,7 +90,7 @@ export const HomeScreen: React.FC = () => {
         },
         onPanResponderRelease: (_, gestureState) => {
           if (gestureState.dx < -40) {
-            // Swipe Left -> switch to Multi leg
+            // Swipe Left -> switch to Multi Split
             setActiveTab('multileg');
             if (travelClass !== 'All Classes' && !MULTILEG_CLASSES.includes(travelClass)) {
               setTravelClass('All Classes');
@@ -306,6 +309,15 @@ export const HomeScreen: React.FC = () => {
             <Bell size={20} color="#FFFFFF" strokeWidth={2.4} />
             {hasActiveAlerts && <View style={styles.bellBadgeDot} />}
           </TouchableOpacity>
+          <TouchableOpacity
+            style={[styles.bellBtn, { top: Math.max(insets.top, 14), left: undefined, right: 20 }]}
+            onPress={() => setMenuVisible(true)}
+            activeOpacity={0.8}
+            accessibilityRole="button"
+            accessibilityLabel="Open TrainWatch menu"
+          >
+            <Menu size={21} color="#FFFFFF" strokeWidth={2.4} />
+          </TouchableOpacity>
 
           {/* Top Header & Tagline */}
           <View style={styles.topSection}>
@@ -313,12 +325,12 @@ export const HomeScreen: React.FC = () => {
 
             <View style={styles.captionContainer}>
               <Text style={styles.captionMain}>
-                {activeTab === 'multileg' ? 'Get a confirm ticket' : 'Track your seats'}
+                {activeTab === 'multileg' ? 'Find seat options' : 'Track your seats'}
               </Text>
               <View style={styles.onTheGoRow}>
                 <View style={styles.onTheGoBadge}>
                   <Text style={styles.onTheGoText}>
-                    {activeTab === 'multileg' ? 'on shift' : 'on-the-go'}
+                    {activeTab === 'multileg' ? 'on one train' : 'on-the-go'}
                   </Text>
                 </View>
               </View>
@@ -460,7 +472,7 @@ export const HomeScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* WhatsApp-Style Docked Bottom Navigation: [Track Seat] [Multi leg] */}
+        {/* Docked bottom navigation: [Track Seat] [Multi Split] */}
         <View
           style={[
             styles.whatsappBottomNav,
@@ -495,7 +507,7 @@ export const HomeScreen: React.FC = () => {
 
           <TouchableOpacity
             accessibilityRole="tab"
-            accessibilityLabel="Multi leg tab"
+            accessibilityLabel="Multi Split tab"
             activeOpacity={0.85}
             style={[
               styles.whatsappNavTab,
@@ -519,7 +531,7 @@ export const HomeScreen: React.FC = () => {
                 activeTab === 'multileg' && styles.whatsappNavTextActive,
               ]}
             >
-              Multi leg
+              Multi Split
             </Text>
             {activeTab === 'multileg' && <View style={styles.whatsappActiveIndicator} />}
           </TouchableOpacity>
@@ -527,6 +539,7 @@ export const HomeScreen: React.FC = () => {
       </View>
 
       {/* Station Autocomplete Modal */}
+      <AppMenu visible={menuVisible} onClose={() => setMenuVisible(false)} />
       <StationSearchModal
         visible={searchModalVisible}
         title={searchTarget === 'source' ? 'Select Departure Station' : 'Select Destination Station'}

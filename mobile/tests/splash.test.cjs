@@ -54,10 +54,11 @@ function fixture() {
   const native = {
     View: 'View', Text: 'Text', Image: 'Image', ActivityIndicator: 'ActivityIndicator',
     AppState: { addEventListener: () => ({ remove: () => {} }) },
-    StyleSheet: { create: (styles) => styles },
+    StyleSheet: { create: (styles) => styles, absoluteFillObject: {} },
     Dimensions: { get: () => ({ width: 390 }) },
     Animated: {
       View: 'Animated.View',
+      Image: 'Animated.Image',
       Value: class { constructor(value) { this.current = value; } },
       timing: (value, config) => animation('timing', value, config),
       spring: () => animation('spring'),
@@ -97,7 +98,8 @@ function fixture() {
       extractAlertNotificationTarget: () => null,
     },
     '../theme/tokens': { colors: { background: '#fff' } },
-    '../../assets/brand-emblem.png': 'synthetic-emblem',
+    '../../assets/standalone-t.png': 'synthetic-t',
+    '../../assets/brand-wordmark.png': 'synthetic-wordmark',
     'expo-constants': { expoConfig: { version: '1.0.0' } },
     '../services/updateService': {
       checkForAppUpdate: async () => ({ hasUpdate: false }),
@@ -154,11 +156,11 @@ for (const sessionFirst of [false, true]) {
     const tree = f.render(f.SplashScreen, props);
     const opacity = tree.props.style[1].opacity;
     assert.equal(opacity.current, 1);
-    assert.equal(f.animations.length, 2); // Ambient loop and entrance only.
+    assert.equal(f.animations.length, 1); // Entrance sequence only.
     f.animations.find((item) => item.kind === 'sequence').finish();
     f.render(f.SplashScreen, props);
     if (!sessionFirst) {
-      assert.equal(f.animations.length, 2);
+      assert.equal(f.animations.length, 1);
       assert.equal(opacity.current, 1);
       assert.equal(completions, 0);
       props.readyToDismiss = true;
@@ -184,7 +186,7 @@ test('interrupted entrance or exit does not dismiss the splash', () => {
   const entrance = f.animations.find((item) => item.kind === 'sequence');
   entrance.finish(false);
   f.render(f.SplashScreen, props);
-  assert.equal(f.animations.length, 2);
+  assert.equal(f.animations.length, 1);
   entrance.finish();
   f.render(f.SplashScreen, props);
   f.unmount();

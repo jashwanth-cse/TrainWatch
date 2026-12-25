@@ -280,7 +280,7 @@ test('fetchSmartRoutes coalesces concurrent requests for the exact same paramete
   assert.equal(p3.data.train_no, '12622');
 });
 
-test('HomeScreen dual-mode navigation toggles between Track Seat and Multi leg', async () => {
+test('HomeScreen dual-mode navigation toggles between Track Seat and Multi Split', async () => {
   const home = renderSearchScreen('HomeScreen');
   await home.settle();
 
@@ -288,15 +288,15 @@ test('HomeScreen dual-mode navigation toggles between Track Seat and Multi leg',
   assert.ok(home.find((node) => node.type === 'Text' && String(node.props.children).includes('Track your seats')));
   assert.ok(home.find((node) => node.type === 'Text' && String(node.props.children).includes('on-the-go')));
 
-  // Switch to Multi leg tab
-  const multiLegTab = home.find((node) => node.props?.accessibilityLabel === 'Multi leg tab');
-  assert.ok(multiLegTab, 'Multi leg tab button must exist');
+  // Switch to Multi Split tab
+  const multiLegTab = home.find((node) => node.props?.accessibilityLabel === 'Multi Split tab');
+  assert.ok(multiLegTab, 'Multi Split tab button must exist');
   multiLegTab.props.onPress();
   await home.settle();
 
-  // Multi leg tagline & badge verification
-  assert.ok(home.find((node) => node.type === 'Text' && String(node.props.children).includes('Get a confirm ticket')));
-  assert.ok(home.find((node) => node.type === 'Text' && String(node.props.children).includes('on shift')));
+  // Multi Split tagline & badge verification
+  assert.ok(home.find((node) => node.type === 'Text' && String(node.props.children).includes('Find seat options')));
+  assert.ok(home.find((node) => node.type === 'Text' && String(node.props.children).includes('on one train')));
 
   // Class picker allows expanded classes in multi-leg mode
   const classModal = home.find((node) => node.type === 'ClassPickerModal');
