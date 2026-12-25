@@ -443,15 +443,16 @@ export const TrainResultsScreen: React.FC = () => {
           onPress={() => setDatePickerVisible(true)}
           activeOpacity={0.85}
           delayPressIn={0}
+          accessibilityRole="button"
+          accessibilityLabel={`Change journey date, currently ${currentDisplayDate}`}
         >
           <View style={styles.dateBarLeft}>
             <CalendarDays size={14} color="#93C5FD" strokeWidth={2.4} style={{ marginRight: 6 }} />
             <Text style={styles.dateBarLabel}>Journey Date:</Text>
-            <Text style={styles.dateBarValue}>{currentDisplayDate}</Text>
+            <Text style={styles.dateBarValue} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{currentDisplayDate}</Text>
           </View>
           <View style={styles.dateBarChangeBadge}>
-            <Text style={styles.dateBarChangeText}>Change</Text>
-            <ChevronDown size={11} color="#FFFFFF" strokeWidth={2.6} style={{ marginLeft: 3 }} />
+            <ChevronDown size={16} color="#FFFFFF" strokeWidth={2.4} />
           </View>
         </TouchableOpacity>
 
@@ -1033,6 +1034,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    minWidth: 0,
   },
   dateBarLabel: {
     fontSize: 11,
@@ -1044,19 +1046,16 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '700',
     color: '#FFFFFF',
+    flexShrink: 1,
   },
   dateBarChangeBadge: {
-    flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'center',
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
-    paddingHorizontal: 8,
-    paddingVertical: 3,
+    width: 30,
+    height: 28,
+    marginLeft: 6,
     borderRadius: radius.sm,
-  },
-  dateBarChangeText: {
-    fontSize: 11,
-    fontWeight: '700',
-    color: '#FFFFFF',
   },
 
   sortBar: {

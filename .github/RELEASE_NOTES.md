@@ -1,5 +1,6 @@
-What's new in TrainWatch 2.7.0
+What's new in TrainWatch 2.8.0
 
-- **Train routes:** Tap a train in search results to see its scheduled stops, arrival and departure times, and the part of the route you selected.
-- **Delete your data:** Remove your anonymous account, saved seat alerts and registered devices from the new in-app menu.
-- **A clearer experience:** A simpler TrainWatch icon, a refreshed opening animation, clearer Smart Split wording, and more helpful retry messages.
+- Improved the home screen layout for Track Seat and Multi Split.
+- Refined the TrainWatch logo size and menu alignment.
+- Kept the side menu below the Android status bar.
+- Simplified the date picker control in train results so the day stays readable.
