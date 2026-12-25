@@ -33,6 +33,7 @@ import { StationSearchModal } from '../components/StationSearchModal';
 import { TrainWatchLoader } from '../components/TrainWatchLoader';
 import { ResponsiveButton } from '../components/ResponsiveButton';
 import { NoInternetView } from '../components/NoInternetView';
+import { TrainScheduleModal } from '../components/TrainScheduleModal';
 import { addNetworkListener, checkNetworkStatus } from '../services/networkService';
 import { resolveQuota } from '../utils/quota';
 import { parseAvailabilityStatus } from '../utils/availabilityHelper';
@@ -107,6 +108,7 @@ export const TrainResultsScreen: React.FC = () => {
   const [selectedTrainForModal, setSelectedTrainForModal] = useState<TrainItem | null>(null);
   const [selectedClassForModal, setSelectedClassForModal] = useState<TravelClassInfo | null>(null);
   const [detailModalVisible, setDetailModalVisible] = useState(false);
+  const [scheduleTrainNo, setScheduleTrainNo] = useState<string | null>(null);
   const [activeWatches, setActiveWatches] = useState<WatchRecord[]>([]);
 
   const refreshActiveWatches = useCallback(() => {
@@ -633,6 +635,7 @@ export const TrainResultsScreen: React.FC = () => {
               getStatusBadgeStyle={getStatusBadgeStyle}
               isClassTracked={isClassTracked}
               onSelectClass={(cls) => handleOpenDetailModal(item, cls)}
+              onOpenSchedule={() => setScheduleTrainNo(item.train_number)}
             />
           )}
         />
@@ -801,6 +804,7 @@ export const TrainResultsScreen: React.FC = () => {
       />
 
       {/* Availability Detail & Alert Modal */}
+      <TrainScheduleModal trainNo={scheduleTrainNo} sourceCode={currentSource} destinationCode={currentDestination} onClose={() => setScheduleTrainNo(null)} />
       <AvailabilityDetailModal
         visible={detailModalVisible}
         train={selectedTrainForModal}
@@ -852,9 +856,10 @@ interface TrainCardProps {
   getStatusBadgeStyle: (avail: string) => { bg: string; text: string; dot: string; label: string };
   isClassTracked: (trainNumber: string, travelClass: string) => boolean;
   onSelectClass: (cls: TravelClassInfo) => void;
+  onOpenSchedule: () => void;
 }
 
-const TrainCard: React.FC<TrainCardProps> = ({ train, getStatusBadgeStyle, isClassTracked, onSelectClass }) => {
+const TrainCard: React.FC<TrainCardProps> = ({ train, getStatusBadgeStyle, isClassTracked, onSelectClass, onOpenSchedule }) => {
   return (
     <View style={styles.card}>
       {/* Train Identification */}
@@ -869,9 +874,10 @@ const TrainCard: React.FC<TrainCardProps> = ({ train, getStatusBadgeStyle, isCla
               </View>
             ) : null}
           </View>
-          <Text style={styles.trainName} numberOfLines={1}>
-            {train.train_name}
-          </Text>
+          <TouchableOpacity onPress={onOpenSchedule} accessibilityRole="button" accessibilityLabel={`View scheduled route for train ${train.train_number} ${train.train_name}`} activeOpacity={0.75} style={styles.scheduleLink}>
+            <TrainFront size={15} color={colors.primary} />
+            <Text style={styles.trainName} numberOfLines={1}>{train.train_name}</Text>
+          </TouchableOpacity>
         </View>
         {train.lowest_fare > 0 && (
           <View style={styles.fareContainer}>
@@ -1132,6 +1138,13 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: '700',
     color: colors.textPrimary,
+    flexShrink: 1,
+  },
+  scheduleLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    minHeight: 44,
   },
   fareContainer: {
     alignItems: 'flex-end',

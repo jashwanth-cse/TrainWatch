@@ -2,6 +2,12 @@
 
 Notable changes to the public Android app are summarized here. Download current and previous APKs from [GitHub Releases](https://github.com/jashwanth-cse/TrainWatch/releases).
 
+## v2.7.0 — 2026-12-25
+
+- View a train's scheduled stops and times, with your selected part of the route highlighted.
+- Delete your anonymous account, saved alerts and registered devices from the app.
+- Enjoy a refreshed app icon and opening, clearer Smart Split labels, and friendlier retry messages.
+
 ## v2.6.4 — 2026-12-23
 
 - Show a clear offline or retry state when seat alerts cannot be loaded, instead of incorrectly saying no alerts are configured.

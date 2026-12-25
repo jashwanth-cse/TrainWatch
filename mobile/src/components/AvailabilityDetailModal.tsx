@@ -487,14 +487,14 @@ export const AvailabilityDetailModal: React.FC<AvailabilityDetailModalProps> = (
               </TouchableOpacity>
             )}
 
-            {/* In Multi-leg mode, if Split is not shown, provide clear feedback */}
+            {/* In Multi Split mode, if a split is not shown, provide clear feedback */}
             {searchMode === 'multileg' && parsedStatus.badgeLabel === 'AVAILABLE' && (
               <View style={styles.multiLegNoticeCard}>
                 <CheckCircle2 size={18} color="#15803D" strokeWidth={2.2} style={{ marginRight: 10 }} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.multiLegNoticeTitle}>Direct Seats Available</Text>
                   <Text style={styles.multiLegNoticeDesc}>
-                    Direct berths are currently available for booking. Multi-leg split is not required.
+                    Direct berths are currently available for booking. Multi Split is not needed.
                   </Text>
                 </View>
               </View>

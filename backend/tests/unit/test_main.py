@@ -9,6 +9,7 @@ from trainwatch.config import AppSettings
 from trainwatch.infrastructure.firestore.devices import FirestoreDeviceRepository
 from trainwatch.infrastructure.firestore.watches import FirestoreWatchRepository
 from trainwatch.main import create_app
+from trainwatch.services.account_deletion import UserDataDeletionService
 
 
 @pytest.mark.anyio
@@ -49,11 +50,18 @@ def test_create_app_in_staging_initializes_live_adapters(monkeypatch: pytest.Mon
     app = create_app(AppSettings(app_env="staging", project_id="trainwatch-staging"))
     assert isinstance(app.state.watch_repository, FirestoreWatchRepository)
     assert isinstance(app.state.device_repository, FirestoreDeviceRepository)
+    assert isinstance(app.state.account_deletion_service, UserDataDeletionService)
     mock_create_client.assert_called_once_with(
         project_id="trainwatch-staging",
         database_id="(default)",
         allow_live_access=True,
     )
+    injected_deletion = MagicMock()
+    injected_app = create_app(
+        AppSettings(app_env="staging", project_id="trainwatch-staging"),
+        account_deletion_service=injected_deletion,
+    )
+    assert injected_app.state.account_deletion_service is injected_deletion
 
 
 def test_create_app_in_staging_falls_back_to_default_project_id(

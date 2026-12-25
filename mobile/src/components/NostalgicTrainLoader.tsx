@@ -17,7 +17,7 @@ const RAILWAY_FACTS = [
 const SEARCH_STEPS = [
   'Scanning timetable & junction stations...',
   'Evaluating intermediate berth quotas...',
-  'Synthesizing confirmed multi-leg options...',
+  'Checking same-train split options...',
 ];
 
 interface NostalgicTrainLoaderProps {
