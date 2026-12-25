@@ -61,16 +61,16 @@ export const InformationScreen: React.FC<{ kind: InformationKind }> = ({ kind })
       </>}
       {kind === 'data-use' && <>
         <Text style={styles.heading}>Train searches and schedules</Text>
-        <Text style={styles.body}>Station lookup uses ixigo data. Train search and seat availability use ConfirmTkt data. Scheduled routes use redBus data, which may be cached by TrainWatch. These are independent sources; TrainWatch is not affiliated with them, Indian Railways or IRCTC.</Text>
+        <Text style={styles.body}>Station lookup uses ixigo data. Train search and seat availability use ConfirmTkt data. Scheduled routes use redBus data, which may be cached by TrainWatch. Booking opening train-name suggestions use eTrain through our backend. These are independent sources; TrainWatch is not affiliated with them, Indian Railways or IRCTC.</Text>
         <Text style={styles.heading}>Alerts</Text>
-        <Text style={styles.body}>Your selected train, journey date, class, quota and alert condition are stored with your anonymous Firebase account. Firebase Cloud Messaging delivers alerts to your registered device. Notification permission and internet access are required.</Text>
+        <Text style={styles.body}>Your selected train, journey date, class, quota and alert condition are stored with your anonymous Firebase account. Booking opening reminders also store their expected opening time and status. Firebase Cloud Messaging delivers alerts to your registered device. Notification permission and internet access are required.</Text>
         <Text style={styles.heading}>Analytics and security</Text>
         <Text style={styles.body}>Microsoft Clarity processes screen activity and selected events to help us improve the app. Firebase Authentication and App Check help protect your account and API requests. TrainWatch does not sell tickets or collect payment details.</Text>
         <Text style={styles.body}>Availability and scheduled times can change. Always check the official booking flow before paying.</Text>
         <LinkButton label="Read the full privacy policy" url={POLICY} />
       </>}
       {kind === 'delete-data' && <>
-        <Text style={styles.body}>Deleting removes the anonymous account used on this device, its saved seat alerts, registered push devices and pending alert messages. It cannot be undone.</Text>
+        <Text style={styles.body}>Deleting removes the anonymous account used on this device, its saved seat alerts, booking opening reminders, registered push devices and pending alert messages. It cannot be undone.</Text>
         <Text style={styles.body}>If you have already cleared app data or lost your phone, contact us. Include any details you still have that can help identify the old account. Never email an authentication token.</Text>
         {user?.uid ? <Text style={styles.reference} selectable>Account reference: {user.uid}</Text> : null}
         <Text style={styles.body}>Some analytics and diagnostic records have separate retention periods. Contact privacy support if your request includes those records.</Text>

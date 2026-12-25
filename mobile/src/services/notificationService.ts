@@ -48,7 +48,7 @@ export function extractAlertNotificationTarget(
   const type = typeof data.type === 'string' ? data.type : '';
   const screen = typeof data.screen === 'string' ? data.screen : '';
 
-  if (watchId && (type === 'alert_triggered' || screen === '/alerts' || Boolean(watchId))) {
+  if (watchId && (type === 'alert_triggered' || screen === '/alerts')) {
     return {
       responseId: String(identifier || watchId),
       watchId,
@@ -63,8 +63,8 @@ export function extractAlertNotificationTarget(
 export async function initializeNotificationChannel(): Promise<void> {
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync(NOTIFICATION_CHANNEL_ID, {
-      name: 'Seat Availability Alerts',
-      description: 'Alerts when tracked train seats become available or match your criteria',
+      name: 'TrainWatch alerts',
+      description: 'Seat availability and booking opening reminders',
       importance: AndroidImportance.MAX,
       vibrationPattern: [0, 250, 250, 250],
       lightColor: '#1E3A8A',

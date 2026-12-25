@@ -2,6 +2,12 @@
 
 Notable changes to the public Android app are summarized here. Download current and previous APKs from [GitHub Releases](https://github.com/jashwanth-cse/TrainWatch/releases).
 
+## v2.9.0 — pending release
+
+- Add advance booking opening reminders for supported trains and classes.
+- Search trains by name or number, preview the expected opening, and manage saved reminders.
+- Receive a follow-up when availability is observed; always confirm current status on IRCTC.
+
 ## v2.8.0 — 2026-12-25
 
 - Made the TrainWatch branding more compact on both home tabs so it does not overlap the headline.

@@ -24,26 +24,37 @@ async def test_deletion_service_removes_owned_records_before_auth() -> None:
     async def delete_reminder() -> None:
         operations.append("reminder")
 
+    async def delete_arp_reminder() -> None:
+        operations.append("arp_reminder")
+
     async def delete_outbox() -> None:
         operations.append("outbox")
 
     collections = []
-    for operation in (delete_device, delete_reminder, delete_outbox):
+    for operation in (delete_device, delete_reminder, delete_arp_reminder, delete_outbox):
         item = MagicMock()
         item.reference.delete = AsyncMock(side_effect=operation)
         collection = MagicMock()
         collection.limit.return_value.get = AsyncMock(side_effect=[[item], []])
         collections.append(collection)
-    user_ref.collection.side_effect = collections[:2]
-    client.collection.return_value.where.return_value = collections[2]
+    user_ref.collection.side_effect = collections[:3]
+    client.collection.return_value.where.return_value = collections[3]
     user_ref.delete = AsyncMock(side_effect=lambda: operations.append("user_doc"))
 
     service = UserDataDeletionService(client, lambda uid: operations.append(f"auth:{uid}"))
     await service.delete_account("owner-1")
 
-    assert operations == ["device", "reminder", "outbox", "user_doc", "auth:owner-1"]
+    assert operations == [
+        "device",
+        "reminder",
+        "arp_reminder",
+        "outbox",
+        "user_doc",
+        "auth:owner-1",
+    ]
     assert user_ref.collection.call_args_list[0].args == ("devices",)
     assert user_ref.collection.call_args_list[1].args == ("reminders",)
+    assert user_ref.collection.call_args_list[2].args == ("arpReminders",)
     client.collection.return_value.document.assert_called_once_with("owner-1")
 
 

@@ -2,7 +2,7 @@ import React from 'react';
 import { Image, Modal, Platform, Pressable, StatusBar, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
-import { Bell, ChevronRight, CircleHelp, FileText, ShieldCheck, Trash2, X } from 'lucide-react-native';
+import { Bell, CalendarClock, ChevronRight, CircleHelp, FileText, ShieldCheck, Trash2, X } from 'lucide-react-native';
 import { colors } from '../theme/tokens';
 
 interface Props { visible: boolean; onClose: () => void }
@@ -13,6 +13,7 @@ export const AppMenu: React.FC<Props> = ({ visible, onClose }) => {
   const topInset = Platform.OS === 'android' ? Math.max(insets.top, StatusBar.currentHeight ?? 0) : insets.top;
   const items = [
     { label: 'My alerts', icon: Bell, path: '/alerts' as const },
+    { label: 'Booking opening alerts', icon: CalendarClock, path: '/arp' as const },
     { label: 'Privacy policy', icon: ShieldCheck, path: '/privacy' as const },
     { label: 'How your data is used', icon: FileText, path: '/data-use' as const },
     { label: 'Delete my data', icon: Trash2, path: '/delete-data' as const },
