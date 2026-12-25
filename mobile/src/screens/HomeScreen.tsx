@@ -282,19 +282,21 @@ export const HomeScreen: React.FC = () => {
         ]}
       >
         <View style={styles.contentBody} {...panResponder.panHandlers}>
-          <TouchableOpacity
-            style={[styles.menuBtn, { top: Math.max(insets.top, 14) }]}
-            onPress={() => setMenuVisible(true)}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="Open TrainWatch menu"
-          >
-            <Menu size={21} color="#FFFFFF" strokeWidth={2.4} />
-          </TouchableOpacity>
-
           {/* Top Header & Tagline */}
           <View style={styles.topSection}>
-            <AppHeader variant="light" compact={true} />
+            <View style={styles.topBar}>
+              <TouchableOpacity
+                style={styles.menuBtn}
+                onPress={() => setMenuVisible(true)}
+                activeOpacity={0.8}
+                accessibilityRole="button"
+                accessibilityLabel="Open TrainWatch menu"
+              >
+                <Menu size={21} color="#FFFFFF" strokeWidth={2.4} />
+              </TouchableOpacity>
+              <AppHeader variant="light" compact={true} />
+              <View style={styles.topBarSpacer} />
+            </View>
 
             <View style={styles.captionContainer}>
               <Text style={styles.captionMain}>
@@ -560,9 +562,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
   },
   menuBtn: {
-    position: 'absolute',
-    left: 20,
-    zIndex: 10,
     width: 44,
     height: 44,
     borderRadius: 22,
@@ -574,9 +573,15 @@ const styles = StyleSheet.create({
   },
   topSection: {
     alignItems: 'center',
-    paddingTop: 0,
-    marginBottom: 4,
+    marginBottom: 10,
   },
+  topBar: {
+    width: '100%',
+    height: 58,
+    flexDirection: 'row',
+    alignItems: 'center',
+  },
+  topBarSpacer: { width: 44 },
   offlineBanner: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -602,11 +607,11 @@ const styles = StyleSheet.create({
   captionContainer: {
     alignItems: 'center',
     justifyContent: 'center',
-    marginTop: -32,
+    marginTop: 4,
   },
   captionMain: {
-    fontSize: 23,
-    fontWeight: '800',
+    fontSize: 19,
+    fontWeight: '700',
     color: '#FFFFFF',
     letterSpacing: -0.6,
     textAlign: 'center',
@@ -634,8 +639,8 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   onTheGoText: {
-    fontSize: 16,
-    fontWeight: '800',
+    fontSize: 13,
+    fontWeight: '700',
     color: '#0A1E4A', // Dark navy blue as requested
     letterSpacing: 0.4,
   },
