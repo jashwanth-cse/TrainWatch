@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en-IN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How TrainWatch uses your data</title>
+  <meta name="description" content="A clear summary of the information TrainWatch uses for train searches, seat alerts, analytics, and app security.">
+  <link rel="canonical" href="https://trainwatch.jashh.me/data-use/">
+  <link rel="icon" href="../assets/favicon.png" type="image/png">
+  <link rel="stylesheet" href="../styles.css">
+  <meta property="og:type" content="website"><meta property="og:title" content="How TrainWatch uses your data"><meta property="og:description" content="Learn how TrainWatch handles searches, alerts, analytics and app security."><meta property="og:url" content="https://trainwatch.jashh.me/data-use/">
+  <meta name="twitter:card" content="summary_large_image">
+</head>
+<body class="inner-page">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header"><div class="shell nav-row"><a class="brand" href="../" aria-label="TrainWatch home"><img src="../assets/brand-wordmark-small.webp" alt="TrainWatch" width="170" height="33"></a><nav aria-label="Main navigation"><a href="../#how-it-works">How it works</a><a href="../#features">Features</a><a href="../#questions">Questions</a></nav><a class="button button-small button-outline" href="https://download.jashh.me">Download app</a></div></header>
+  <div class="rail-world" aria-hidden="true"><picture class="rail-picture"><source media="(max-width: 900px)" srcset="../assets/train-still-960.webp 960w, ../assets/train-still-1280.webp 1280w, ../assets/train-still-1080.webp 1920w" sizes="100vw"><img class="rail-poster" src="../assets/train-poster-1080.webp" alt="" width="1920" height="1080" decoding="async"></picture><div class="rail-vignette"></div></div>
+  <main id="main" class="content-page legal-page">
+    <section class="content-hero"><div class="shell"><p class="eyebrow">YOUR DATA</p><h1>How TrainWatch uses your data</h1><p>What happens when you search, set an alert, or use the app.</p></div></section>
+    <div class="shell content-body"><article class="article-content">
+      <h2>Train searches</h2>
+      <p>TrainWatch processes the stations, journey date, class, quota, and selected train needed to answer your search. Station lookup uses ixigo data. Train search and seat availability use ConfirmTkt data. The route screen requests schedules from TrainWatch's CDN; the schedule service obtains those stops and timings from redBus and caches the response. ConfirmTkt is not the schedule source. These are independent sources; TrainWatch is not affiliated with them, Indian Railways, or IRCTC.</p>
+      <h2>Seat alerts</h2>
+      <p>If you create an alert, TrainWatch stores its train and journey details, condition, status, and an anonymous Firebase account identifier. It registers a device identifier and Firebase Cloud Messaging token to send push notifications. Android notification permission and internet access are needed to receive alerts. Checks run periodically, so delivery is not instantaneous and seats can change before booking.</p>
+      <h2>Analytics and security</h2>
+      <p>Microsoft Clarity processes app activity, including screen and event information, to help improve the app. Firebase Authentication and App Check help protect accounts and API requests. Google Cloud and Firebase also process technical data needed to run the service. TrainWatch does not sell tickets, take payments, display ads, or sell user data.</p>
+      <h2>Your choices</h2>
+      <p>You can remove individual seat alerts or delete your current anonymous account from the app menu in TrainWatch 2.7.0 and later. If you no longer have access, see <a href="../delete-data/">other deletion options</a>. Read the <a href="../privacy-policy/">full Privacy Policy</a> for more detail, including retention and contact information.</p>
+    </article></div>
+  </main>
+  <footer class="site-footer"><div class="shell footer-bottom"><span>© 2026 TrainWatch. All rights reserved.</span><span><a href="../">Home</a> · <a href="../privacy-policy/">Privacy Policy</a> · <a href="../terms-of-service/">Terms of Service</a> · <a href="../delete-data/">Delete data</a></span></div></footer>
+</body>
+</html>

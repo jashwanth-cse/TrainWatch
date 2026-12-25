@@ -270,6 +270,7 @@ def create_app(
     rate_limiter: SlidingWindowRateLimiter | None = None,
     smart_routing_engine: Any = None,
     app_check_verifier: Callable[[str], dict[str, Any]] | None = None,
+    account_deletion_service: Any = None,
 ) -> FastAPI:
     """Create an isolated application without initializing external clients."""
     resolved_settings = settings or AppSettings.from_environment()
@@ -285,6 +286,7 @@ def create_app(
             from trainwatch.infrastructure.firestore.devices import FirestoreDeviceRepository
             from trainwatch.infrastructure.firestore.outbox import FirestoreNotificationOutbox
             from trainwatch.infrastructure.firestore.watches import FirestoreWatchRepository
+            from trainwatch.services.account_deletion import UserDataDeletionService
             from trainwatch.services.notification_dispatcher import NotificationDispatcherService
 
             firestore_client = create_firestore_client(
@@ -292,6 +294,8 @@ def create_app(
                 database_id=resolved_settings.firestore_database_id,
                 allow_live_access=True,
             )
+            if account_deletion_service is None:
+                account_deletion_service = UserDataDeletionService(firestore_client)
             if watch_repository is None:
                 watch_repository = FirestoreWatchRepository(firestore_client)
             if device_repository is None:
@@ -341,6 +345,7 @@ def create_app(
     application.state.rate_limiter = rate_limiter or SlidingWindowRateLimiter(window_seconds=60)
     application.state.smart_routing_engine = smart_routing_engine
     application.state.app_check_verifier = app_check_verifier or verify_firebase_app_check_token
+    application.state.account_deletion_service = account_deletion_service
 
     @application.get("/healthz", tags=["health"])
     def root_liveness() -> dict[str, str]:

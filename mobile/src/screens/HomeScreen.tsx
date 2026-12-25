@@ -15,6 +15,7 @@ import { useRouter } from 'expo-router';
 import { analyticsService } from '../services/analyticsService';
 import { resolveQuota } from '../utils/quota';
 import { AppHeader } from '../components/AppHeader';
+import { AppMenu } from '../components/AppMenu';
 import {
   Station,
   getLastSearch,
@@ -37,21 +38,20 @@ import {
   TrainFront,
   Armchair,
   ArrowRight,
-  Bell,
   Route,
+  Menu,
 } from 'lucide-react-native';
 import {
   addNetworkListener,
   openNetworkSettings,
 } from '../services/networkService';
-import { colors } from '../theme/tokens';
-import { watchService } from '../services/watchService';
 
 const MULTILEG_CLASSES = ['All Classes', 'SL', '3A', '2A', '1A', '3E', 'CC', '2S'];
 
 export const HomeScreen: React.FC = () => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const [menuVisible, setMenuVisible] = useState(false);
 
   // Tomorrow as dynamic default date
   const tomorrow = new Date();
@@ -75,7 +75,7 @@ export const HomeScreen: React.FC = () => {
   const [isOnline, setIsOnline] = useState(true);
   const [activeTab, setActiveTab] = useState<'track' | 'multileg'>('track');
 
-  // Precise side-to-side swipe responder for switching between Track Seat and Multi leg
+  // Precise side-to-side swipe responder for switching between Track Seat and Multi Split
   const panResponder = useMemo(
     () =>
       PanResponder.create({
@@ -87,7 +87,7 @@ export const HomeScreen: React.FC = () => {
         },
         onPanResponderRelease: (_, gestureState) => {
           if (gestureState.dx < -40) {
-            // Swipe Left -> switch to Multi leg
+            // Swipe Left -> switch to Multi Split
             setActiveTab('multileg');
             if (travelClass !== 'All Classes' && !MULTILEG_CLASSES.includes(travelClass)) {
               setTravelClass('All Classes');
@@ -107,19 +107,6 @@ export const HomeScreen: React.FC = () => {
       setIsOnline(status.isInternetReachable);
     });
     return unsubscribe;
-  }, []);
-  const [hasActiveAlerts, setHasActiveAlerts] = useState(false);
-
-  useEffect(() => {
-    let isMounted = true;
-    watchService.listWatches().then((list) => {
-      if (isMounted) {
-        setHasActiveAlerts(list.some((w) => w.status === 'ACTIVE'));
-      }
-    }).catch(() => {});
-    return () => {
-      isMounted = false;
-    };
   }, []);
 
   // Restore persisted last search on launch
@@ -295,16 +282,14 @@ export const HomeScreen: React.FC = () => {
         ]}
       >
         <View style={styles.contentBody} {...panResponder.panHandlers}>
-          {/* Top-Left Notification Bell Icon */}
           <TouchableOpacity
-            style={[styles.bellBtn, { top: Math.max(insets.top, 14) }]}
-            onPress={() => router.push('/alerts')}
+            style={[styles.menuBtn, { top: Math.max(insets.top, 14) }]}
+            onPress={() => setMenuVisible(true)}
             activeOpacity={0.8}
             accessibilityRole="button"
-            accessibilityLabel="My Seat Alerts"
+            accessibilityLabel="Open TrainWatch menu"
           >
-            <Bell size={20} color="#FFFFFF" strokeWidth={2.4} />
-            {hasActiveAlerts && <View style={styles.bellBadgeDot} />}
+            <Menu size={21} color="#FFFFFF" strokeWidth={2.4} />
           </TouchableOpacity>
 
           {/* Top Header & Tagline */}
@@ -313,12 +298,12 @@ export const HomeScreen: React.FC = () => {
 
             <View style={styles.captionContainer}>
               <Text style={styles.captionMain}>
-                {activeTab === 'multileg' ? 'Get a confirm ticket' : 'Track your seats'}
+                {activeTab === 'multileg' ? 'Find seat options' : 'Track your seats'}
               </Text>
               <View style={styles.onTheGoRow}>
                 <View style={styles.onTheGoBadge}>
                   <Text style={styles.onTheGoText}>
-                    {activeTab === 'multileg' ? 'on shift' : 'on-the-go'}
+                    {activeTab === 'multileg' ? 'on one train' : 'on-the-go'}
                   </Text>
                 </View>
               </View>
@@ -460,7 +445,7 @@ export const HomeScreen: React.FC = () => {
           </View>
         </View>
 
-        {/* WhatsApp-Style Docked Bottom Navigation: [Track Seat] [Multi leg] */}
+        {/* Docked bottom navigation: [Track Seat] [Multi Split] */}
         <View
           style={[
             styles.whatsappBottomNav,
@@ -495,7 +480,7 @@ export const HomeScreen: React.FC = () => {
 
           <TouchableOpacity
             accessibilityRole="tab"
-            accessibilityLabel="Multi leg tab"
+            accessibilityLabel="Multi Split tab"
             activeOpacity={0.85}
             style={[
               styles.whatsappNavTab,
@@ -519,7 +504,7 @@ export const HomeScreen: React.FC = () => {
                 activeTab === 'multileg' && styles.whatsappNavTextActive,
               ]}
             >
-              Multi leg
+              Multi Split
             </Text>
             {activeTab === 'multileg' && <View style={styles.whatsappActiveIndicator} />}
           </TouchableOpacity>
@@ -527,6 +512,7 @@ export const HomeScreen: React.FC = () => {
       </View>
 
       {/* Station Autocomplete Modal */}
+      <AppMenu visible={menuVisible} onClose={() => setMenuVisible(false)} />
       <StationSearchModal
         visible={searchModalVisible}
         title={searchTarget === 'source' ? 'Select Departure Station' : 'Select Destination Station'}
@@ -573,29 +559,18 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
   },
-  bellBtn: {
+  menuBtn: {
     position: 'absolute',
     left: 20,
     zIndex: 10,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.35)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  bellBadgeDot: {
-    position: 'absolute',
-    top: 7,
-    right: 8,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.statusAvailable,
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
   },
   topSection: {
     alignItems: 'center',

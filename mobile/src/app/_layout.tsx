@@ -34,6 +34,10 @@ const AppNavigator: React.FC = () => {
       <Stack.Screen name="results" />
       <Stack.Screen name="alerts" />
       <Stack.Screen name="smart-routes" />
+      <Stack.Screen name="privacy" />
+      <Stack.Screen name="data-use" />
+      <Stack.Screen name="delete-data" />
+      <Stack.Screen name="help" />
     </Stack>
   );
 };
@@ -50,6 +54,8 @@ const AppContent: React.FC = () => {
 
   useEffect(() => {
     if (!user?.uid) return;
+    // A newly created anonymous account must register this phone immediately.
+    lastNotificationSyncRef.current = 0;
     let active = true;
     const syncToken = async () => {
       if (

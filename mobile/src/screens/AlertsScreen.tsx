@@ -24,6 +24,8 @@ import {
 import { fetchLiveAvailability } from '../services/trainService';
 import { getStationName } from '../services/stationService';
 import { analyticsService } from '../services/analyticsService';
+import { NoInternetView } from '../components/NoInternetView';
+import { checkNetworkStatus } from '../services/networkService';
 import {
   ArrowLeft,
   Bell,
@@ -48,6 +50,8 @@ export const AlertsScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [watches, setWatches] = useState<WatchRecord[]>([]);
+  const [loadError, setLoadError] = useState<'offline' | 'unavailable' | null>(null);
+  const requestId = useRef(0);
   const [highlightedWatchId, setHighlightedWatchId] = useState<string | null>(
     params.highlightWatchId ? String(params.highlightWatchId) : null
   );
@@ -63,34 +67,38 @@ export const AlertsScreen: React.FC = () => {
   const [editError, setEditError] = useState<string | null>(null);
 
   const loadAlerts = useCallback(async (isRefresh = false) => {
+    const currentRequest = ++requestId.current;
     if (isRefresh) {
       setRefreshing(true);
     }
     try {
       const data = await watchService.listWatches();
+      if (currentRequest !== requestId.current) return;
       setWatches(data);
+      setLoadError(null);
     } catch {
-      // silent fallback
+      const network = await checkNetworkStatus();
+      if (currentRequest === requestId.current) {
+        setLoadError(network.isInternetReachable ? 'unavailable' : 'offline');
+      }
     } finally {
-      setRefreshing(false);
+      if (currentRequest === requestId.current) {
+        setRefreshing(false);
+        setLoading(false);
+      }
     }
   }, []);
 
   useEffect(() => {
-    let isMounted = true;
-    watchService
-      .listWatches()
-      .then((data) => {
-        if (isMounted) setWatches(data);
-      })
-      .catch(() => {})
-      .finally(() => {
-        if (isMounted) setLoading(false);
-      });
+    let mounted = true;
+    queueMicrotask(() => {
+      if (mounted) void loadAlerts();
+    });
     return () => {
-      isMounted = false;
+      mounted = false;
+      requestId.current += 1;
     };
-  }, []);
+  }, [loadAlerts]);
 
   useEffect(() => {
     const targetId = params.highlightWatchId ? String(params.highlightWatchId).trim() : '';
@@ -99,12 +107,6 @@ export const AlertsScreen: React.FC = () => {
     queueMicrotask(() => {
       if (isMounted) setHighlightedWatchId(targetId);
     });
-    watchService
-      .listWatches()
-      .then((data) => {
-        if (isMounted) setWatches(data);
-      })
-      .catch(() => {});
     const timer = setTimeout(() => {
       setHighlightedWatchId((current) => (current === targetId ? null : current));
     }, 8000);
@@ -533,6 +535,24 @@ export const AlertsScreen: React.FC = () => {
           <ActivityIndicator size="large" color={colors.primary} />
           <Text style={styles.loadingText}>Loading your seat alerts...</Text>
         </View>
+      ) : loadError && watches.length === 0 ? (
+        <View style={styles.emptyContainer}>
+          {loadError === 'offline' ? (
+            <NoInternetView
+              onRetry={() => void loadAlerts(true)}
+              isRetrying={refreshing}
+              description="Connect to mobile data or Wi-Fi to load your seat alerts. Your alerts have not been removed."
+            />
+          ) : (
+            <>
+              <Text style={styles.emptyTitle}>Unable to load alerts</Text>
+              <Text style={styles.emptySubtitle}>Your alerts may still be active. Please try again.</Text>
+              <TouchableOpacity style={styles.searchTrainsBtn} onPress={() => void loadAlerts(true)} accessibilityRole="button" accessibilityLabel="Retry loading alerts">
+                <Text style={styles.searchTrainsBtnText}>Retry</Text>
+              </TouchableOpacity>
+            </>
+          )}
+        </View>
       ) : watches.length === 0 ? (
         <View style={styles.emptyContainer}>
           <View style={styles.emptyIconCircle}>
@@ -558,6 +578,15 @@ export const AlertsScreen: React.FC = () => {
           extraData={highlightedWatchId}
           keyExtractor={(item) => item.watch_id}
           renderItem={renderItem}
+          ListHeaderComponent={loadError ? (
+            <View style={styles.emptyContainer}>
+              <Text style={styles.emptySubtitle}>
+                {loadError === 'offline'
+                  ? 'Offline. Showing your last loaded alerts; status may be out of date.'
+                  : 'Could not refresh alerts. Showing your last loaded alerts; status may be out of date.'}
+              </Text>
+            </View>
+          ) : undefined}
           onScrollToIndexFailed={(info) => {
             setTimeout(() => {
               flatListRef.current?.scrollToOffset({

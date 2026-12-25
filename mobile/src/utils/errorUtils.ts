@@ -69,6 +69,17 @@ export function sanitizeError(error: unknown, fallbackMessage = 'Unable to compl
 
   const rawMessage = error instanceof Error ? error.message : String(error);
 
+  // Native App Check failures can include SDK class names and provider details.
+  // Never pass those through to the alert or Smart Split screens.
+  if (/too many attempts|too many requests|rate.?limit|resource.exhausted/i.test(rawMessage)) {
+    return { isNoInternet: false, isTimeout: false, isServerError: false,
+      userMessage: 'Too many requests. Please try again later.' };
+  }
+  if (/app.?check|firebaseexception|firebase app verification/i.test(rawMessage)) {
+    return { isNoInternet: false, isTimeout: false, isServerError: false,
+      userMessage: 'App verification is temporarily unavailable. Please try again later.' };
+  }
+
   // 1. Check for offline / network failure
   const isNoInternet = NETWORK_ERROR_PATTERNS.some((pattern) => pattern.test(rawMessage));
   if (isNoInternet) {
