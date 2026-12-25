@@ -38,7 +38,6 @@ import {
   TrainFront,
   Armchair,
   ArrowRight,
-  Bell,
   Route,
   Menu,
 } from 'lucide-react-native';
@@ -46,8 +45,6 @@ import {
   addNetworkListener,
   openNetworkSettings,
 } from '../services/networkService';
-import { colors } from '../theme/tokens';
-import { watchService } from '../services/watchService';
 
 const MULTILEG_CLASSES = ['All Classes', 'SL', '3A', '2A', '1A', '3E', 'CC', '2S'];
 
@@ -110,19 +107,6 @@ export const HomeScreen: React.FC = () => {
       setIsOnline(status.isInternetReachable);
     });
     return unsubscribe;
-  }, []);
-  const [hasActiveAlerts, setHasActiveAlerts] = useState(false);
-
-  useEffect(() => {
-    let isMounted = true;
-    watchService.listWatches().then((list) => {
-      if (isMounted) {
-        setHasActiveAlerts(list.some((w) => w.status === 'ACTIVE'));
-      }
-    }).catch(() => {});
-    return () => {
-      isMounted = false;
-    };
   }, []);
 
   // Restore persisted last search on launch
@@ -298,19 +282,8 @@ export const HomeScreen: React.FC = () => {
         ]}
       >
         <View style={styles.contentBody} {...panResponder.panHandlers}>
-          {/* Top-Left Notification Bell Icon */}
           <TouchableOpacity
-            style={[styles.bellBtn, { top: Math.max(insets.top, 14) }]}
-            onPress={() => router.push('/alerts')}
-            activeOpacity={0.8}
-            accessibilityRole="button"
-            accessibilityLabel="My Seat Alerts"
-          >
-            <Bell size={20} color="#FFFFFF" strokeWidth={2.4} />
-            {hasActiveAlerts && <View style={styles.bellBadgeDot} />}
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[styles.bellBtn, { top: Math.max(insets.top, 14), left: undefined, right: 20 }]}
+            style={[styles.menuBtn, { top: Math.max(insets.top, 14) }]}
             onPress={() => setMenuVisible(true)}
             activeOpacity={0.8}
             accessibilityRole="button"
@@ -586,29 +559,18 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
   },
-  bellBtn: {
+  menuBtn: {
     position: 'absolute',
     left: 20,
     zIndex: 10,
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: 'rgba(255, 255, 255, 0.22)',
     borderWidth: 1,
     borderColor: 'rgba(255, 255, 255, 0.35)',
     alignItems: 'center',
     justifyContent: 'center',
-  },
-  bellBadgeDot: {
-    position: 'absolute',
-    top: 7,
-    right: 8,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: colors.statusAvailable,
-    borderWidth: 1.5,
-    borderColor: '#FFFFFF',
   },
   topSection: {
     alignItems: 'center',
