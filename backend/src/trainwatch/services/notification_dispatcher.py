@@ -6,7 +6,7 @@ import asyncio
 import json
 import logging
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from hashlib import sha256
 
 from trainwatch.domain.notifications import NotificationDeliveryStatus, NotificationRecord
@@ -168,14 +168,14 @@ class NotificationDispatcherService:
             return "retry"
 
         try:
-            # An offline phone may receive this hours later. Never imply an old
-            # seat count is still bookable when it reconnects.
-            push_body = (
-                "Seat availability changed. Open TrainWatch and check the latest "
-                "status before booking."
-                if record.data.get("type") == "alert_triggered"
-                else record.body
-            )
+            # Preserve the observed count and route. Label the observation time:
+            # an offline phone may receive the push later, before its expiry.
+            push_body = record.body
+            if record.data.get("type") == "alert_triggered":
+                checked_at = record.created_at.astimezone(
+                    timezone(timedelta(hours=5, minutes=30))
+                ).strftime("%d %b, %I:%M %p IST")
+                push_body = f"{record.body}\nChecked {checked_at}. Recheck before booking."
             res = await self.fcm_sender.send_multicast(
                 tokens=active_tokens,
                 title=record.title,

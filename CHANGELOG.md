@@ -2,6 +2,11 @@
 
 Notable changes to the public Android app are summarized here. Download current and previous APKs from [GitHub Releases](https://github.com/jashwanth-cse/TrainWatch/releases).
 
+## v3.0.0 — pending release
+
+- Show the train, route and last checked availability in seat alert notifications, with the check time so delayed alerts are clear.
+- Reduce repeated network checks and screen updates to improve responsiveness and battery use on slower devices.
+
 ## v2.12.0 — pending release
 
 - Monitor booking status daily for trains whose standard opening period is not verified; retry failed checks every five minutes on the estimated opening day.
