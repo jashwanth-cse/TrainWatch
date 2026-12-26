@@ -2,6 +2,10 @@
 
 Notable changes to the public Android app are summarized here. Download current and previous APKs from [GitHub Releases](https://github.com/jashwanth-cse/TrainWatch/releases).
 
+## v2.11.1 — pending release
+
+- Clarify the in-app description of independent railway-data services.
+
 ## v2.11.0 — pending release
 
 - Replace the TrainWatch app icon with the final supplied artwork throughout the app, launcher, splash, and website favicon.

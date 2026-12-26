@@ -61,7 +61,7 @@ export const InformationScreen: React.FC<{ kind: InformationKind }> = ({ kind })
       </>}
       {kind === 'data-use' && <>
         <Text style={styles.heading}>Train searches and schedules</Text>
-        <Text style={styles.body}>Station lookup uses ixigo data. Train search and seat availability use ConfirmTkt data. Scheduled routes use redBus data, which may be cached by TrainWatch. Booking opening train-name suggestions use eTrain through our backend. These are independent sources; TrainWatch is not affiliated with them, Indian Railways or IRCTC.</Text>
+        <Text style={styles.body}>TrainWatch sends station search terms, journey details, and train-name search terms to independent railway-data services through its backend to return suggestions, availability, fares, and schedules. Schedule data may be cached. Your Firebase account ID and push token are not intentionally sent to those services. TrainWatch is independent and is not affiliated with Indian Railways or IRCTC.</Text>
         <Text style={styles.heading}>Alerts</Text>
         <Text style={styles.body}>Your selected train, journey date, class, quota and alert condition are stored with your anonymous Firebase account. Booking opening reminders also store their expected opening time and status. Firebase Cloud Messaging delivers alerts to your registered device. Notification permission and internet access are required.</Text>
         <Text style={styles.heading}>Analytics and security</Text>
