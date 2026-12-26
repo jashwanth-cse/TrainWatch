@@ -39,13 +39,13 @@ function renderSearchScreen(name, { storage = {}, params = {}, resultType = 'dir
   const modules = {
     react,
     'react-native': {
-      View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity', FlatList: 'FlatList',
+      View: 'View', Text: 'Text', TouchableOpacity: 'TouchableOpacity', FlatList: 'FlatList', ScrollView: 'ScrollView',
       StyleSheet: { create: (styles) => styles, absoluteFill: {} },
       Dimensions: { get: () => ({ height: 800, width: 400 }) },
       Animated: { Value: class { interpolate() { return 0; } }, View: 'Animated.View',
         timing: animation, spring: animation, sequence: animation },
       Alert: { alert() {} },
-      PanResponder: { create: () => ({ panHandlers: {} }) },
+      PanResponder: { create: (handlers) => ({ panHandlers: handlers }) },
     },
     'react-native-safe-area-context': { useSafeAreaInsets: () => ({ top: 20, bottom: 20 }) },
     'expo-router': {
@@ -84,6 +84,7 @@ function renderSearchScreen(name, { storage = {}, params = {}, resultType = 'dir
       require(id) {
         if (id in modules) return modules[id];
         if (id === '../utils/quota') return loadFile('utils/quota.ts');
+        if (id === './BookingOpeningScreen') return { __esModule: true, default: 'BookingOpeningScreen' };
         if (id === '../theme/tokens') return loadFile('theme/tokens.ts');
         if (id.startsWith('../components/')) {
           const component = id.split('/').at(-1); return { [component]: component };

@@ -52,6 +52,7 @@ class TrainSchedule:
     total_distance_km: int
     total_stops: int
     stops: tuple[ScheduleStop, ...]
+    train_type: str = ""
 
     def get_stop(self, station_code: str) -> ScheduleStop | None:
         """Find a stop by station code."""
@@ -127,6 +128,8 @@ def _parse_schedule_payload(data: Mapping[str, Any]) -> TrainSchedule:
     days_of_run = (
         tuple(str(d).strip().upper() for d in days if isinstance(d, str))
         if isinstance(days, list)
+        else tuple(str(d).strip().upper() for d, running in days.items() if running)
+        if isinstance(days, dict)
         else ()
     )
 
@@ -150,6 +153,7 @@ def _parse_schedule_payload(data: Mapping[str, Any]) -> TrainSchedule:
         total_distance_km=_safe_int(data.get("total_distance_km")),
         total_stops=_safe_int(data.get("total_stops"), default=len(stops)),
         stops=tuple(stops),
+        train_type=_safe_str(data.get("train_type")).upper(),
     )
 
 

@@ -2,6 +2,30 @@
 
 Notable changes to the public Android app are summarized here. Download current and previous APKs from [GitHub Releases](https://github.com/jashwanth-cse/TrainWatch/releases).
 
+## v2.11.0 — pending release
+
+- Replace the TrainWatch app icon with the final supplied artwork throughout the app, launcher, splash, and website favicon.
+- Keep the full-color logo on Android launchers with a white background.
+- Include the new seat booking opening notifier and the three-tab navigation from the previous preview.
+
+## v2.10.0 — unreleased preview
+
+- Find Track Seat, Multi Split and Booking Alerts together in the bottom navigation; swipe between them.
+- Refined screen spacing and the side menu interaction.
+- Android APK now includes both 32-bit and 64-bit ARM support.
+
+## v2.9.0 — 2026-12-26
+
+- Add advance booking opening reminders for supported trains and classes.
+- Search trains by name or number, preview the expected opening, and manage saved reminders.
+- Receive an opening alert and, when status becomes visible later, an update. Always confirm current status on IRCTC.
+
+## v2.8.0 — 2026-12-25
+
+- Made the TrainWatch branding more compact on both home tabs so it does not overlap the headline.
+- Kept the side menu below the Android status bar and refined its spacing.
+- Replaced the train results date panel's Change label with a compact arrow.
+
 ## v2.7.0 — 2026-12-25
 
 - View a train's scheduled stops and times, with your selected part of the route highlighted.

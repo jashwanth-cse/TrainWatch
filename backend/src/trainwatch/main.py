@@ -271,6 +271,8 @@ def create_app(
     smart_routing_engine: Any = None,
     app_check_verifier: Callable[[str], dict[str, Any]] | None = None,
     account_deletion_service: Any = None,
+    arp_service: Any = None,
+    train_suggestion_service: Any = None,
 ) -> FastAPI:
     """Create an isolated application without initializing external clients."""
     resolved_settings = settings or AppSettings.from_environment()
@@ -294,6 +296,11 @@ def create_app(
                 database_id=resolved_settings.firestore_database_id,
                 allow_live_access=True,
             )
+            outbox = FirestoreNotificationOutbox(firestore_client)
+            if train_suggestion_service is None:
+                from trainwatch.services.arp import TrainSuggestionClient
+
+                train_suggestion_service = TrainSuggestionClient()
             if account_deletion_service is None:
                 account_deletion_service = UserDataDeletionService(firestore_client)
             if watch_repository is None:
@@ -301,7 +308,6 @@ def create_app(
             if device_repository is None:
                 device_repository = FirestoreDeviceRepository(firestore_client)
             if notification_dispatcher_service is None:
-                outbox = FirestoreNotificationOutbox(firestore_client)
                 fcm_sender = FirebaseFcmSender()
                 notification_dispatcher_service = NotificationDispatcherService(
                     outbox=outbox,
@@ -324,6 +330,21 @@ def create_app(
                     outbox=outbox,
                     notification_dispatcher=notification_dispatcher_service,
                 )  # type: ignore[assignment]
+            if arp_service is None:
+                from trainwatch.infrastructure.firestore.outbox import FirestoreNotificationOutbox
+                from trainwatch.infrastructure.train_api.client import (
+                    DreamDestinyClient,
+                    create_train_api_http_client,
+                )
+                from trainwatch.services.arp import ArpService
+
+                arp_service = ArpService(
+                    firestore_client,
+                    DreamDestinyClient(
+                        create_train_api_http_client(base_url=resolved_settings.train_api_base_url)
+                    ),
+                    outbox,
+                )
     else:
         resolved_verifier = token_verifier or RejectingTokenVerifier()
 
@@ -346,6 +367,8 @@ def create_app(
     application.state.smart_routing_engine = smart_routing_engine
     application.state.app_check_verifier = app_check_verifier or verify_firebase_app_check_token
     application.state.account_deletion_service = account_deletion_service
+    application.state.arp_service = arp_service
+    application.state.train_suggestion_service = train_suggestion_service
 
     @application.get("/healthz", tags=["health"])
     def root_liveness() -> dict[str, str]:

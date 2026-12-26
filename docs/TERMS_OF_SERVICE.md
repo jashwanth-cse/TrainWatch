@@ -1,6 +1,6 @@
 # TrainWatch Terms of Service
 
-**Effective date:** 2 December 2026
+**Effective date:** 25 December 2026
 
 **Operator:** Jashwanth J, India
 
@@ -13,6 +13,8 @@ These are starter terms for the current free Android app. A qualified lawyer sho
 TrainWatch helps users search Indian rail journeys, compare possible same-train alternatives, view booking guidance, and monitor available seats. It is an independent planning tool. It is not an official IRCTC or Indian Railways service and does not sell, reserve, or issue tickets.
 
 Availability, fares, quotas, schedules, and booking rules can change or be inaccurate. A displayed available seat or route suggestion does not guarantee a confirmed booking. You are responsible for checking every train, date, station, boarding point, class, quota, fare, and booking condition in the official booking flow before paying.
+
+Advance booking reminders estimate an opening using the standard 60-day rule for supported trains. Actual opening times and push delivery can vary. A reminder is not a reservation or a guarantee that seats will be available.
 
 ## Use of the app
 

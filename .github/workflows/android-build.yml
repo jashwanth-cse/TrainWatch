@@ -8,6 +8,11 @@ on:
         required: false
         default: false
         type: boolean
+      publish_release:
+        description: 'Publish the APK as a GitHub Release (disable for an artifact-only test build)'
+        required: false
+        default: true
+        type: boolean
   push:
     branches:
       - build
@@ -97,7 +102,7 @@ jobs:
           org.gradle.parallel=true
           org.gradle.caching=true
           org.gradle.vfs.watch=false
-          reactNativeArchitectures=arm64-v8a
+          reactNativeArchitectures=armeabi-v7a,arm64-v8a
           android.enableMinifyInReleaseBuilds=true
           EOF
 
@@ -198,6 +203,23 @@ jobs:
             --non-interactive \
             --output "${{ github.workspace }}/build/TrainWatch-${{ env.APP_VERSION }}.apk"
 
+      - name: Verify Android ARM architectures
+        run: |
+          APK="${{ github.workspace }}/build/TrainWatch-${{ env.APP_VERSION }}.apk"
+          unzip -Z1 "$APK" > "$RUNNER_TEMP/trainwatch-apk-files.txt"
+          for ABI in armeabi-v7a arm64-v8a; do
+            if ! grep -Fxq "lib/$ABI/libreactnative.so" "$RUNNER_TEMP/trainwatch-apk-files.txt"; then
+              echo "::error::Release APK is missing React Native for $ABI"
+              exit 1
+            fi
+          done
+          while IFS= read -r LIB; do
+            if ! grep -Fxq "lib/armeabi-v7a/$LIB" "$RUNNER_TEMP/trainwatch-apk-files.txt"; then
+              echo "::error::32-bit APK is missing native library $LIB"
+              exit 1
+            fi
+          done < <(sed -n 's|^lib/arm64-v8a/\(.*\.so\)$|\1|p' "$RUNNER_TEMP/trainwatch-apk-files.txt")
+
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
@@ -206,11 +228,11 @@ jobs:
           retention-days: 14
 
       - name: Publish APK to GitHub Release
-        if: success()
+        if: success() && (github.event_name == 'push' || inputs.publish_release == true)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.APP_VERSION }}
-          name: TrainWatch ${{ env.APP_VERSION }} - Train Routes and Data Controls
+          name: TrainWatch ${{ env.APP_VERSION }} - New Look and Booking Alerts
           body_path: .github/RELEASE_NOTES.md
           files: |
             ${{ github.workspace }}/build/TrainWatch-${{ env.APP_VERSION }}.apk
