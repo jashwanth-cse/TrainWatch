@@ -371,6 +371,28 @@ async def test_arp_existing_group_and_empty_subscribers() -> None:
 
 
 @pytest.mark.anyio
+async def test_arp_limits_active_reminders_per_account_but_allows_resave() -> None:
+    db = _Db()
+    schedule = MagicMock()
+    schedule.get_schedule = AsyncMock(return_value=_schedule())
+    provider = MagicMock()
+    provider.fetch = AsyncMock(
+        return_value=AvailabilityObservation.success(
+            AvailabilitySnapshot(AvailabilityStatus.UNKNOWN, "", _now())
+        )
+    )
+    service = ArpService(db, provider, MagicMock(), schedule)
+    query = _query()
+    group_id = service._group_id(query)
+    for number in range(20):
+        db.data[f"users/user-a/arpReminders/other-{number}"] = {"status": "active"}
+    with pytest.raises(ArpValidationError, match="up to 20"):
+        await service.create("user-a", query, now=_now())
+    db.data[f"users/user-a/arpReminders/{group_id}"] = {"status": "active"}
+    assert (await service.create("user-a", query, now=_now()))["id"] == group_id
+
+
+@pytest.mark.anyio
 async def test_arp_unknown_retries_then_expires_without_false_positive() -> None:
     db = _Db()
     schedule = MagicMock()

@@ -214,9 +214,19 @@ class ArpService:
             )
         group_id = self._group_id(query)
         group = self._db.collection("arpGroups").document(group_id)
-        reminder = (
-            self._db.collection("users").document(uid).collection("arpReminders").document(group_id)
-        )
+        reminders = self._db.collection("users").document(uid).collection("arpReminders")
+        reminder = reminders.document(group_id)
+        prior_reminder = await reminder.get()
+        if not prior_reminder.exists:
+            active_reminders = (
+                await reminders.where(
+                    filter=FieldFilter("status", "==", "active")  # type: ignore[no-untyped-call]
+                )
+                .limit(20)
+                .get()
+            )
+            if len(active_reminders) >= 20:
+                raise ArpValidationError("You can save up to 20 active booking opening reminders")
         existing = await group.get()
         if existing.exists and (existing.to_dict() or {}).get("status") != "active":
             raise ArpValidationError("This opening is no longer being monitored")
