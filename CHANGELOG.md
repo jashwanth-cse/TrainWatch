@@ -6,7 +6,7 @@ Notable changes to the public Android app are summarized here. Download current 
 
 - Add advance booking opening reminders for supported trains and classes.
 - Search trains by name or number, preview the expected opening, and manage saved reminders.
-- Receive a follow-up when availability is observed; always confirm current status on IRCTC.
+- Receive an opening alert and, when status becomes visible later, an update. Always confirm current status on IRCTC.
 
 ## v2.8.0 — 2026-12-25
 
