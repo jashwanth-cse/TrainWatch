@@ -13,6 +13,9 @@ import { colors } from '../theme/tokens';
 
 type StationField = 'source' | 'destination';
 const DEFAULT_JOURNEY_DATE = formatDateToApi(new Date(Date.now() + 62 * 86400000));
+const openingDay = (value: string) => new Date(value).toLocaleDateString('en-IN', {
+  timeZone: 'Asia/Kolkata', day: 'numeric', month: 'short', year: 'numeric',
+});
 
 export default function BookingOpeningScreen({ embedded = false }: { embedded?: boolean }) {
   const insets = useSafeAreaInsets();
@@ -81,7 +84,7 @@ export default function BookingOpeningScreen({ embedded = false }: { embedded?: 
       }
       await arpService.create(payload);
       await loadReminders(); setPreview(null);
-      Alert.alert('Reminder saved', 'We will notify you around the expected opening. Check IRCTC before booking.');
+      Alert.alert('Reminder saved', 'We will notify you when booking status is observed. Check IRCTC before booking.');
     } catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not save the reminder.'); }
     finally { setBusy(false); }
   };
@@ -94,7 +97,7 @@ export default function BookingOpeningScreen({ embedded = false }: { embedded?: 
 
   return <View style={[styles.root, !embedded && { paddingTop: insets.top }]}>
     <ScrollView contentContainerStyle={[styles.body, { paddingBottom: 28 }]} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
-      <Text style={styles.intro}>Choose a train and journey. We’ll remind you when standard advance booking is expected to open.</Text>
+      <Text style={styles.intro}>Choose a train and journey. We’ll check for booking status and alert you when it appears.</Text>
       <Text style={styles.label}>Train name or number</Text>
       <TextInput value={search} onChangeText={value => { setSearch(value); setDetails(null); setPreview(null); setSuggestions([]); }}
         placeholder="Search train" style={styles.input} autoCorrect={false} accessibilityLabel="Train name or number" />
@@ -104,7 +107,6 @@ export default function BookingOpeningScreen({ embedded = false }: { embedded?: 
       {details && <View style={styles.card}>
         <Text style={styles.trainTitle}>{details.train_name}</Text>
         <Text style={styles.muted}>{details.train_number} · {details.train_type || 'Type unknown'}</Text>
-        {!details.supported && <Text style={styles.warning}>The standard 60-day opening rule is not verified for this train.</Text>}
         <Text style={styles.label}>Boarding stop</Text>
         <Pressable style={styles.select} onPress={() => setStationField('source')} accessibilityRole="button">
           <Text style={styles.selectText}>{source ? `${source.code} · ${source.name} (Day ${source.day})` : 'Choose boarding stop'}</Text><ChevronDown size={18} color={colors.textSecondary} />
@@ -126,18 +128,18 @@ export default function BookingOpeningScreen({ embedded = false }: { embedded?: 
         <Pressable style={styles.select} onPress={() => setDateVisible(true)} accessibilityRole="button">
           <Text style={styles.selectText}>{formatDateForDisplay(parseApiDate(journeyDate))}</Text><ChevronDown size={18} color={colors.textSecondary} />
         </Pressable>
-        <Pressable style={[styles.button, busy && styles.disabled]} onPress={() => void showPreview()} disabled={busy || !details.supported}>
+        <Pressable style={[styles.button, busy && styles.disabled]} onPress={() => void showPreview()} disabled={busy}>
           <Text style={styles.buttonText}>Check opening date</Text>
         </Pressable>
       </View>}
       {busy && <ActivityIndicator color={colors.primary} style={styles.spinner} />}
       {!!error && <Text style={styles.error} accessibilityRole="alert">{error}</Text>}
       {preview && <View style={styles.card}>
-        <Text style={styles.trainTitle}>Expected booking opening</Text>
-        <Text style={styles.openDate}>{new Date(preview.expected_open_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST</Text>
+        <Text style={styles.trainTitle}>{preview.verification === 'already_open' ? 'Booking already open for this date' : preview.monitoring_started ? 'Monitoring booking status' : preview.standard_arp ? 'Expected booking opening' : 'Monitoring starts'}</Text>
+        {preview.verification !== 'already_open' && <Text style={styles.openDate}>{preview.monitoring_started ? 'Daily checks at 8:00 AM IST' : `${openingDay(preview.expected_open_at)} · 8:00 AM IST`}</Text>}
         <Text style={styles.muted}>{preview.message}</Text>
-        <Text style={styles.muted}>Availability check: {preview.verification === 'already_open' ? 'Booking already visible' : preview.verification === 'unverified' ? 'Could not verify' : preview.verification === 'opening_passed_unconfirmed' ? 'Expected opening passed; booking not confirmed' : 'Not yet observed'}</Text>
-        {preview.verification === 'not_observed' && <Pressable style={[styles.button, busy && styles.disabled]} onPress={() => void save()} disabled={busy}>
+        {preview.verification === 'unverified' && <Text style={styles.muted}>Current booking status could not be checked. Monitoring can still be saved.</Text>}
+        {preview.verification !== 'already_open' && <Pressable style={[styles.button, busy && styles.disabled]} onPress={() => void save()} disabled={busy}>
           <Text style={styles.buttonText}>Save reminder</Text>
         </Pressable>}
       </View>}
@@ -146,7 +148,7 @@ export default function BookingOpeningScreen({ embedded = false }: { embedded?: 
         <View key={item.id} style={styles.reminder}>
           <View style={styles.reminderInfo}><Text style={styles.trainTitle}>{item.trainName}</Text>
             <Text style={styles.muted}>{item.query.source} → {item.query.destination} · {item.query.travel_class} · {item.query.journey_date}</Text>
-            <Text style={styles.muted}>Expected: {new Date(item.expectedOpenAt).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' })} IST</Text>
+            <Text style={styles.muted}>Monitoring from: {openingDay(item.expectedOpenAt)} · 8:00 AM IST</Text>
             <Text style={styles.muted}>{item.status === 'completed' ? 'Booking status observed' : item.status === 'expired' ? 'Monitoring ended' : 'Monitoring'}</Text></View>
           <Pressable onPress={() => remove(item.id)} accessibilityRole="button" accessibilityLabel={`Remove ${item.trainName} reminder`} style={styles.delete}><Trash2 size={19} color={colors.error} /></Pressable>
         </View>)}
@@ -177,7 +179,6 @@ const styles = StyleSheet.create({
   card: { backgroundColor: '#fff', borderRadius: 16, borderWidth: 1, borderColor: colors.borderSubtle, padding: 16, gap: 10, marginTop: 8 },
   trainTitle: { color: colors.textPrimary, fontSize: 17, fontWeight: '700' },
   muted: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
-  warning: { color: '#9A3412', backgroundColor: '#FFF7ED', padding: 10, borderRadius: 8, fontSize: 13 },
   select: { minHeight: 48, borderWidth: 1, borderColor: colors.borderStrong, borderRadius: 10, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   selectText: { color: colors.textPrimary, fontSize: 14, flexShrink: 1 },
   classRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },

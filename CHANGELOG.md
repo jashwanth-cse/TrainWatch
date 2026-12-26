@@ -2,6 +2,12 @@
 
 Notable changes to the public Android app are summarized here. Download current and previous APKs from [GitHub Releases](https://github.com/jashwanth-cse/TrainWatch/releases).
 
+## v2.12.0 — pending release
+
+- Monitor booking status daily for trains whose standard opening period is not verified; retry failed checks every five minutes on the estimated opening day.
+- Alert only when booking status is observed, and clarify the 8:00 AM estimate in the app.
+- Correct the bottom dock safe-area spacing and refine the TrainWatch header on smaller phones.
+
 ## v2.11.1 — pending release
 
 - Clarify the in-app description of independent railway-data services.
