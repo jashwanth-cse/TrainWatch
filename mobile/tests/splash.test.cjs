@@ -98,7 +98,7 @@ function fixture() {
       extractAlertNotificationTarget: () => null,
     },
     '../theme/tokens': { colors: { background: '#fff' } },
-    '../../assets/standalone-t.png': 'synthetic-t',
+    '../../assets/icon.png': 'synthetic-icon',
     '../../assets/brand-wordmark.png': 'synthetic-wordmark',
     'expo-constants': { expoConfig: { version: '1.0.0' } },
     '../services/updateService': {

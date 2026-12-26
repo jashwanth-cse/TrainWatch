@@ -2,7 +2,13 @@
 
 Notable changes to the public Android app are summarized here. Download current and previous APKs from [GitHub Releases](https://github.com/jashwanth-cse/TrainWatch/releases).
 
-## v2.10.0 — pending release
+## v2.11.0 — pending release
+
+- Replace the TrainWatch app icon with the final supplied artwork throughout the app, launcher, splash, and website favicon.
+- Keep the full-color logo on Android launchers with a white background.
+- Include the new seat booking opening notifier and the three-tab navigation from the previous preview.
+
+## v2.10.0 — unreleased preview
 
 - Find Track Seat, Multi Split and Booking Alerts together in the bottom navigation; swipe between them.
 - Refined screen spacing and the side menu interaction.

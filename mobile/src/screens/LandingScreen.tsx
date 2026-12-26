@@ -39,7 +39,7 @@ export const LandingScreen: React.FC = () => {
 
       {/* Top Center: Unified Brand Logo and Tagline */}
       <View style={styles.topCenterContainer}>
-        <Image source={require('../../assets/android-icon-foreground.png')} style={styles.brandIcon} resizeMode="contain" accessibilityRole="image" accessibilityLabel="TrainWatch app icon" />
+        <Image source={require('../../assets/icon.png')} style={styles.brandIcon} resizeMode="contain" accessibilityRole="image" accessibilityLabel="TrainWatch app icon" />
         <Image source={require('../../assets/brand-wordmark.png')} style={styles.brandWordmark} resizeMode="contain" accessibilityRole="image" accessibilityLabel="TrainWatch" />
 
         {/* Tagline aligned for a vibeful matching of the word on-the-go */}

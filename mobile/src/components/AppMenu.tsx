@@ -35,7 +35,7 @@ export const AppMenu: React.FC<Props> = ({ visible, onClose }) => {
       <Animated.View style={[styles.panel, { transform: [{ translateX: slide }] }]} {...swipe.panHandlers}>
         <View style={styles.header}>
           <View style={styles.brand} accessibilityLabel="TrainWatch menu">
-            <Image source={require('../../assets/android-icon-foreground.png')} style={styles.brandIcon} resizeMode="contain" accessibilityElementsHidden />
+            <Image source={require('../../assets/icon.png')} style={styles.brandIcon} resizeMode="contain" accessibilityElementsHidden />
             <Image source={require('../../assets/brand-wordmark.png')} style={styles.brandWordmark} resizeMode="contain" accessibilityElementsHidden />
           </View>
           <Pressable onPress={onClose} style={styles.close} accessibilityRole="button" accessibilityLabel="Close menu"><X size={22} color={colors.textPrimary} /></Pressable>
