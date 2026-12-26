@@ -28,7 +28,9 @@ export type ArpPreview = {
   journey_date: string;
   travel_class: string;
   expected_open_at: string;
-  verification: 'already_open' | 'not_observed' | 'unverified' | 'opening_passed_unconfirmed';
+  standard_arp: boolean;
+  monitoring_started: boolean;
+  verification: 'already_open' | 'not_observed' | 'unverified';
   message: string;
 };
 export type ArpReminder = {

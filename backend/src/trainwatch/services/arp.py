@@ -26,8 +26,13 @@ _LOG = logging.getLogger(__name__)
 _TERM = re.compile(r"[A-Za-z0-9][A-Za-z0-9 .-]{1,31}")
 _SUPPORTED_TYPES = frozenset({"SUF", "MEX", "RAJ", "SHT", "VNDB", "DRNT", "EXPRESS"})
 _SHORT_ARP_EXCEPTIONS = frozenset({"12279", "12280", "12419", "12420"})
-_POSITIVE = frozenset(
-    {AvailabilityStatus.AVAILABLE, AvailabilityStatus.RAC, AvailabilityStatus.WAITLIST}
+_BOOKING_VISIBLE = frozenset(
+    {
+        AvailabilityStatus.AVAILABLE,
+        AvailabilityStatus.RAC,
+        AvailabilityStatus.WAITLIST,
+        AvailabilityStatus.REGRET,
+    }
 )
 
 
@@ -39,8 +44,6 @@ def calculate_opening(schedule: TrainSchedule, query: TrainQuery, *, today: date
     """Use origin departure date, even when the rider boards on Day 2 or later."""
     if schedule.train_no != query.train_number or len(schedule.stops) < 2:
         raise ArpValidationError("A verified train schedule is unavailable")
-    if schedule.train_type not in _SUPPORTED_TYPES or schedule.train_no in _SHORT_ARP_EXCEPTIONS:
-        raise ArpValidationError("This train's advance reservation period is not yet supported")
     if schedule.classes and query.travel_class not in schedule.classes:
         raise ArpValidationError("This class is not listed for the selected train")
     try:
@@ -62,17 +65,39 @@ def calculate_opening(schedule: TrainSchedule, query: TrainQuery, *, today: date
     if any(b.day < a.day for a, b in pairwise(origin_to_boarding)):
         raise ArpValidationError("The schedule has inconsistent journey days")
     origin_date = query.journey_date - timedelta(days=boarding_day - first_day)
+    if origin_date <= today.astimezone(IST).date():
+        raise ArpValidationError("Choose a journey whose train has not departed its origin")
     day_names = ("MON", "TUE", "WED", "THU", "FRI", "SAT", "SUN")
     if schedule.days_of_run and not any(
         day_names[origin_date.weekday()].startswith(day[:3]) for day in schedule.days_of_run
     ):
         raise ArpValidationError("The train is not scheduled to start on this date")
-    opening = datetime.combine(origin_date - timedelta(days=60), clock_time(8, 2), IST)
-    if query.journey_date <= today.astimezone(IST).date():
-        raise ArpValidationError("Choose a future journey date")
+    opening = datetime.combine(origin_date - timedelta(days=60), clock_time(8, 0), IST)
     if opening > today.astimezone(IST) + timedelta(days=120):
         raise ArpValidationError("This journey is too far ahead to monitor")
     return opening.astimezone(UTC)
+
+
+def _standard_arp(schedule: TrainSchedule) -> bool:
+    return (
+        schedule.train_type in _SUPPORTED_TYPES and schedule.train_no not in _SHORT_ARP_EXCEPTIONS
+    )
+
+
+def _next_morning(now: datetime) -> datetime:
+    local = now.astimezone(IST)
+    morning = datetime.combine(local.date(), clock_time(8), IST)
+    if morning <= local:
+        morning += timedelta(days=1)
+    return morning.astimezone(UTC)
+
+
+def _next_check(now: datetime, opening: datetime, *, failed: bool) -> datetime:
+    if opening > now:
+        return opening
+    if failed and now.astimezone(IST).date() == opening.astimezone(IST).date():
+        return now + timedelta(minutes=5)
+    return _next_morning(now)
 
 
 class TrainSuggestionClient:
@@ -161,8 +186,7 @@ class ArpService:
             "train_number": schedule.train_no,
             "train_name": schedule.train_name,
             "train_type": schedule.train_type,
-            "supported": schedule.train_type in _SUPPORTED_TYPES
-            and schedule.train_no not in _SHORT_ARP_EXCEPTIONS,
+            "supported": _standard_arp(schedule),
             "classes": list(schedule.classes),
             "stops": [
                 {"code": stop.station_code, "name": stop.station_name, "day": stop.day}
@@ -176,14 +200,21 @@ class ArpService:
         schedule = await self._schedule.get_schedule(query.train_number)
         opening = calculate_opening(schedule, query, today=now)
         observation = await self._provider.fetch(query)
-        if observation.snapshot and observation.snapshot.status in _POSITIVE:
+        if observation.snapshot and observation.snapshot.status in _BOOKING_VISIBLE:
             state = "already_open"
         elif observation.failure:
             state = "unverified"
-        elif opening <= now:
-            state = "opening_passed_unconfirmed"
         else:
             state = "not_observed"
+        if state == "already_open":
+            message = "Booking status is visible for this journey. Check current seats on IRCTC."
+        elif _standard_arp(schedule):
+            message = "Standard 60-day estimate. We alert only after booking status is observed."
+        else:
+            message = (
+                "This train may use a different opening period. "
+                "We check daily from the 60-day estimate."
+            )
         return {
             "train_number": query.train_number,
             "train_name": schedule.train_name,
@@ -192,11 +223,10 @@ class ArpService:
             "journey_date": query.journey_date.isoformat(),
             "travel_class": query.travel_class,
             "expected_open_at": opening.isoformat(),
+            "standard_arp": _standard_arp(schedule),
+            "monitoring_started": opening <= now,
             "verification": state,
-            "message": (
-                "Expected opening based on the standard 60-day rule. "
-                "Actual opening and delivery may vary."
-            ),
+            "message": message,
         }
 
     async def create(
@@ -206,12 +236,6 @@ class ArpService:
         preview = await self.preview(query, now=now)
         if preview["verification"] == "already_open":
             raise ArpValidationError("Booking is already visible for this journey")
-        if preview["verification"] == "unverified":
-            raise ArpValidationError("Availability could not be checked. Please retry")
-        if preview["verification"] == "opening_passed_unconfirmed":
-            raise ArpValidationError(
-                "The expected opening has passed, but booking could not be confirmed"
-            )
         group_id = self._group_id(query)
         group = self._db.collection("arpGroups").document(group_id)
         reminders = self._db.collection("users").document(uid).collection("arpReminders")
@@ -228,16 +252,38 @@ class ArpService:
             if len(active_reminders) >= 20:
                 raise ArpValidationError("You can save up to 20 active booking opening reminders")
         existing = await group.get()
+        opening = datetime.fromisoformat(preview["expected_open_at"])
+        origin_date = opening.astimezone(IST).date() + timedelta(days=60)
+        stop_at = datetime.combine(origin_date + timedelta(days=1), clock_time(0), IST).astimezone(
+            UTC
+        )
         if existing.exists and (existing.to_dict() or {}).get("status") != "active":
-            raise ArpValidationError("This opening is no longer being monitored")
+            if (existing.to_dict() or {}).get("lastStatus") in {s.value for s in _BOOKING_VISIBLE}:
+                raise ArpValidationError("Booking has already been observed for this journey")
+            await group.update(
+                {
+                    "status": "active",
+                    "nextCheckAt": _next_check(
+                        now, opening, failed=preview["verification"] == "unverified"
+                    ),
+                    "openingAt": opening,
+                    "stopAt": stop_at,
+                    "standardArp": preview["standard_arp"],
+                }
+            )
+        elif existing.exists and (existing.to_dict() or {}).get("stopAt", stop_at) < stop_at:
+            await group.update(
+                {"stopAt": stop_at, "openingAt": opening, "standardArp": preview["standard_arp"]}
+            )
         if not existing.exists:
+            first_check = _next_check(now, opening, failed=preview["verification"] == "unverified")
             await group.set(
                 {
                     "status": "active",
-                    "nextCheckAt": datetime.fromisoformat(preview["expected_open_at"]),
-                    "openingAt": datetime.fromisoformat(preview["expected_open_at"]),
-                    "stopAt": datetime.fromisoformat(preview["expected_open_at"])
-                    + timedelta(days=2),
+                    "nextCheckAt": first_check,
+                    "openingAt": opening,
+                    "stopAt": stop_at,
+                    "standardArp": preview["standard_arp"],
                     "query": {
                         "train_number": query.train_number,
                         "source": query.source,
@@ -299,8 +345,8 @@ class ArpService:
             .limit(limit)
         )
         groups = await query.get()
-        count = 0
-        for group in groups:
+
+        async def process(group: Any) -> int:
             data = group.to_dict() or {}
             try:
                 await group.reference.update(
@@ -308,12 +354,18 @@ class ArpService:
                     option=LastUpdateOption(group.update_time),
                 )
             except Exception:
-                continue  # Another dispatcher claimed the group.
-            count += 1
+                return 0  # Another dispatcher claimed the group.
             try:
                 await self._check_group(group.reference, data, now)
             except Exception as exc:
                 _LOG.error("ARP group check failed: %s", type(exc).__name__)
+            return 1
+
+        count = 0
+        for offset in range(0, len(groups), 5):
+            count += sum(
+                await asyncio.gather(*(process(group) for group in groups[offset : offset + 5]))
+            )
         return count
 
     async def _check_group(self, ref: Any, data: dict[str, Any], now: datetime) -> None:
@@ -337,8 +389,13 @@ class ArpService:
             quota="GN",
         )
         opening = data["openingAt"]
+        origin_date = opening.astimezone(IST).date() + timedelta(days=60)
+        extended_stop = datetime.combine(
+            origin_date + timedelta(days=1), clock_time(0), IST
+        ).astimezone(UTC)
+        stop_at = max(data["stopAt"], extended_stop)
         observation = await self._provider.fetch(query)
-        observed = observation.snapshot and observation.snapshot.status in _POSITIVE
+        observed = observation.snapshot and observation.snapshot.status in _BOOKING_VISIBLE
         if observed:
             await self._notify(
                 active,
@@ -350,18 +407,7 @@ class ArpService:
                 f"{observation.snapshot.raw_availability} was observed for train "
                 f"{query.train_number}. Verify current status on IRCTC before booking.",
             )
-        elif now >= opening:
-            await self._notify(
-                active,
-                group_id,
-                "expected",
-                now,
-                query,
-                "Train booking may be opening",
-                f"Check IRCTC for train {query.train_number} on {query.journey_date}. "
-                "Availability is not yet confirmed.",
-            )
-        done = bool(observed) or now >= data["stopAt"]
+        done = bool(observed) or now >= stop_at
         if done:
             for offset in range(0, len(active), 20):
                 await asyncio.gather(
@@ -372,10 +418,12 @@ class ArpService:
                         for subscriber in active[offset : offset + 20]
                     )
                 )
+        retry_at = _next_check(now, opening, failed=bool(observation.failure))
         await ref.update(
             {
                 "status": "done" if done else "active",
-                "nextCheckAt": now if done else now + timedelta(minutes=30),
+                "nextCheckAt": now if done else retry_at,
+                "stopAt": stop_at,
                 "lastCheckedAt": now,
                 "lastStatus": observation.snapshot.status.value
                 if observation.snapshot

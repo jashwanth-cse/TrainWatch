@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta
@@ -58,16 +59,21 @@ def _now() -> datetime:
 
 
 def test_arp_opening_uses_origin_date_for_day_two() -> None:
-    expected = datetime(2026, 12, 30, 8, 2, tzinfo=IST).astimezone(UTC)
+    expected = datetime(2026, 12, 30, 8, 0, tzinfo=IST).astimezone(UTC)
     assert calculate_opening(_schedule(), _query(), today=_now()) == expected
 
 
 def test_arp_opening_rejects_unsupported_and_bad_routes() -> None:
     schedule = _schedule()
     query = _query()
-    for bad in (_schedule(train_type="TOD"), _schedule(train_no="12279")):
-        with pytest.raises(ArpValidationError):
-            calculate_opening(bad, query, today=_now())
+    assert calculate_opening(_schedule(train_type="TOD"), query, today=_now())
+    with pytest.raises(ArpValidationError, match="verified train schedule"):
+        calculate_opening(_schedule(train_no="12345"), query, today=_now())
+    assert calculate_opening(
+        _schedule(train_no="12279"),
+        TrainQuery("12279", "RJPM", "MS", query.journey_date, "SL"),
+        today=_now(),
+    )
     with pytest.raises(ArpValidationError, match="class"):
         calculate_opening(
             schedule, TrainQuery("12662", "RJPM", "MS", query.journey_date, "2A"), today=_now()
@@ -76,7 +82,7 @@ def test_arp_opening_rejects_unsupported_and_bad_routes() -> None:
         calculate_opening(
             schedule, TrainQuery("12662", "MS", "RJPM", query.journey_date, "SL"), today=_now()
         )
-    with pytest.raises(ArpValidationError, match="future"):
+    with pytest.raises(ArpValidationError, match="origin"):
         calculate_opening(schedule, _query(journey_date=date(2026, 12, 25)), today=_now())
 
 
@@ -283,11 +289,62 @@ async def test_arp_preview_detects_open_and_provider_failure() -> None:
         AvailabilitySnapshot(AvailabilityStatus.UNKNOWN, "", _now())
     )
     passed_query = _query(journey_date=date(2027, 2, 15))
-    assert (await service.preview(passed_query, now=_now()))[
-        "verification"
-    ] == "opening_passed_unconfirmed"
-    with pytest.raises(ArpValidationError, match="opening has passed"):
-        await service.create("owner", passed_query, now=_now())
+    assert (await service.preview(passed_query, now=_now()))["verification"] == "not_observed"
+    assert (await service.create("owner", passed_query, now=_now()))["status"] == "active"
+
+
+@pytest.mark.anyio
+async def test_nonstandard_train_checks_current_status_and_retries_at_morning() -> None:
+    db = _Db()
+    schedule = MagicMock()
+    schedule.get_schedule = AsyncMock(return_value=_schedule(train_type="TOD"))
+    provider = MagicMock()
+    provider.fetch = AsyncMock(return_value=AvailabilityObservation.failed(ProviderFailure.TIMEOUT))
+    outbox = MagicMock()
+    outbox.save_notification = AsyncMock(return_value=True)
+    service = ArpService(db, provider, outbox, schedule)
+    query = _query()
+    preview = await service.preview(query, now=_now())
+    assert preview["standard_arp"] is False
+    assert preview["verification"] == "unverified"
+    created = await service.create("owner", query, now=_now())
+    group = db.collection("arpGroups").document(created["id"])
+    data = db.data[group.path]
+    opening = data["openingAt"]
+    assert data["nextCheckAt"] == opening
+    await service._check_group(group, data, opening)
+    assert db.data[group.path]["nextCheckAt"] == opening + timedelta(minutes=5)
+    outbox.save_notification.assert_not_awaited()
+    provider.fetch.return_value = AvailabilityObservation.success(
+        AvailabilitySnapshot(AvailabilityStatus.UNKNOWN, "", opening)
+    )
+    await service._check_group(group, db.data[group.path], opening + timedelta(minutes=5))
+    assert db.data[group.path]["nextCheckAt"].astimezone(IST).hour == 8
+    assert (
+        db.data[group.path]["nextCheckAt"].astimezone(IST).date() > opening.astimezone(IST).date()
+    )
+    outbox.save_notification.assert_not_awaited()
+    provider.fetch.return_value = AvailabilityObservation.success(
+        AvailabilitySnapshot(AvailabilityStatus.REGRET, "REGRET", opening)
+    )
+    assert (await service.preview(query, now=_now()))["verification"] == "already_open"
+    await service._check_group(group, db.data[group.path], db.data[group.path]["nextCheckAt"])
+    assert outbox.save_notification.await_count == 1
+
+
+@pytest.mark.anyio
+async def test_reminder_saved_during_opening_day_retries_failed_preview_in_five_minutes() -> None:
+    db = _Db()
+    schedule = MagicMock()
+    schedule.get_schedule = AsyncMock(return_value=_schedule(train_type="TOD"))
+    provider = MagicMock()
+    provider.fetch = AsyncMock(return_value=AvailabilityObservation.failed(ProviderFailure.TIMEOUT))
+    service = ArpService(db, provider, MagicMock(), schedule)
+    opening = calculate_opening(_schedule(train_type="TOD"), _query(), today=_now())
+    now = opening + timedelta(minutes=3)
+    created = await service.create("owner", _query(), now=now)
+    group = db.data[f"arpGroups/{created['id']}"]
+    assert group["nextCheckAt"] == now + timedelta(minutes=5)
 
 
 @pytest.mark.anyio
@@ -338,8 +395,7 @@ async def test_arp_details_and_create_rejections() -> None:
     with pytest.raises(ArpValidationError, match="already visible"):
         await service.create("user-a", _query(), now=_now())
     provider.fetch.return_value = AvailabilityObservation.failed(ProviderFailure.TIMEOUT)
-    with pytest.raises(ArpValidationError, match="could not be checked"):
-        await service.create("user-a", _query(), now=_now())
+    assert (await service.create("user-a", _query(), now=_now()))["status"] == "active"
     with pytest.raises(ArpValidationError, match="Invalid reminder"):
         await service.delete("user-a", "bad")
 
@@ -359,8 +415,7 @@ async def test_arp_existing_group_and_empty_subscribers() -> None:
     query = _query()
     group_id = service._group_id(query)
     db.data[f"arpGroups/{group_id}"] = {"status": "done"}
-    with pytest.raises(ArpValidationError, match="no longer"):
-        await service.create("user-a", query, now=_now())
+    assert (await service.create("user-a", query, now=_now()))["status"] == "active"
     db.data[f"arpGroups/{group_id}"]["status"] = "active"
     await service.create("user-a", query, now=_now())
     assert db.data[f"arpGroups/{group_id}"]["status"] == "active"
@@ -368,6 +423,29 @@ async def test_arp_existing_group_and_empty_subscribers() -> None:
     group = _Document(db, f"arpGroups/{group_id}")
     await service._check_group(group, {}, _now())
     assert db.data[group.path]["status"] == "done"
+
+
+@pytest.mark.anyio
+async def test_existing_groups_extend_monitoring_without_resending_open_alert() -> None:
+    db = _Db()
+    schedule = MagicMock()
+    schedule.get_schedule = AsyncMock(return_value=_schedule())
+    provider = MagicMock()
+    provider.fetch = AsyncMock(
+        return_value=AvailabilityObservation.success(
+            AvailabilitySnapshot(AvailabilityStatus.UNKNOWN, "", _now())
+        )
+    )
+    service = ArpService(db, provider, MagicMock(), schedule)
+    query = _query()
+    group_path = f"arpGroups/{service._group_id(query)}"
+    opening = calculate_opening(_schedule(), query, today=_now())
+    db.data[group_path] = {"status": "done", "lastStatus": "AVAILABLE"}
+    with pytest.raises(ArpValidationError, match="already been observed"):
+        await service.create("owner", query, now=_now())
+    db.data[group_path] = {"status": "active", "stopAt": opening + timedelta(days=2)}
+    assert (await service.create("owner", query, now=_now()))["status"] == "active"
+    assert db.data[group_path]["stopAt"] > opening + timedelta(days=2)
 
 
 @pytest.mark.anyio
@@ -416,10 +494,10 @@ async def test_arp_unknown_retries_then_expires_without_false_positive() -> None
     assert outbox.save_notification.await_count == 0
     assert db.data[group_path]["status"] == "active"
     await service._check_group(_Document(db, group_path), db.data[group_path], opening)
-    assert outbox.save_notification.await_count == 1
+    assert outbox.save_notification.await_count == 0
     assert db.data[group_path]["status"] == "active"
     await service._check_group(
-        _Document(db, group_path), db.data[group_path], opening + timedelta(days=2)
+        _Document(db, group_path), db.data[group_path], db.data[group_path]["stopAt"]
     )
     assert db.data[group_path]["status"] == "done"
     assert (await service.list_for_user("user-a"))[0]["status"] == "expired"
@@ -446,6 +524,27 @@ async def test_arp_dispatch_isolates_claim_and_check_failures() -> None:
         ),
     ):
         assert await service.dispatch_due(now=now) == 1
+
+
+@pytest.mark.anyio
+async def test_arp_dispatch_limits_concurrent_provider_checks() -> None:
+    db = _Db()
+    now = _now()
+    for index in range(12):
+        db.data[f"arpGroups/{index}"] = {"status": "active", "nextCheckAt": now}
+    service = ArpService(db, MagicMock(), MagicMock())
+    active = peak = 0
+
+    async def check(*args: Any) -> None:
+        nonlocal active, peak
+        active += 1
+        peak = max(peak, active)
+        await asyncio.sleep(0.001)
+        active -= 1
+
+    with patch.object(service, "_check_group", side_effect=check):
+        assert await service.dispatch_due(now=now) == 12
+    assert peak == 5
 
 
 @pytest.mark.anyio

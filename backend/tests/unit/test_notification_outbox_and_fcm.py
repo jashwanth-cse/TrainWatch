@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import asyncio
 import sys
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, datetime, timedelta, timezone
 from typing import Any, cast
 from unittest.mock import MagicMock, patch
 
@@ -871,8 +871,11 @@ async def test_partial_fcm_acceptance_never_resends_to_accepted_device() -> None
     )
     first = await dispatcher.dispatch_pending(now=now)
     assert first.retry_scheduled_count == 1
+    checked_at = now.astimezone(timezone(timedelta(hours=5, minutes=30))).strftime(
+        "%d %b, %I:%M %p IST"
+    )
     assert sender.sent_messages[0]["body"] == (
-        "Seat availability changed. Open TrainWatch and check the latest status before booking."
+        f"AVL 9\nChecked {checked_at}. Recheck before booking."
     )
     pending = await outbox.get_by_key("alert:partial")
     assert pending is not None and len(pending.accepted_token_hashes) == 1
@@ -1069,8 +1072,8 @@ async def test_internal_route_sends_one_queued_alert_to_one_registered_device() 
             "alert:route_e2e",
             "owner",
             "watch",
-            "Train 06030",
-            "AVL 9",
+            "TEN MTP SPL (06030) • 11 Jan",
+            "Alert: Seats dropped below 100 to AVL 9.\nRoute: RJPM -> CBE | SL (GN)",
             now,
             {"type": "alert_triggered"},
         )
@@ -1090,6 +1093,10 @@ async def test_internal_route_sends_one_queued_alert_to_one_registered_device() 
     assert response.json()["delivered"] == 1
     assert len(sender.sent_messages) == 1
     assert sender.sent_messages[0]["tokens"] == ["token"]
+    assert sender.sent_messages[0]["title"] == "TEN MTP SPL (06030) • 11 Jan"
+    assert "AVL 9" in sender.sent_messages[0]["body"]
+    assert "RJPM -> CBE | SL (GN)" in sender.sent_messages[0]["body"]
+    assert "Checked " in sender.sent_messages[0]["body"]
     stored = await outbox.get_by_key("alert:route_e2e")
     assert stored is not None and stored.status is NotificationDeliveryStatus.DELIVERED
     assert (
