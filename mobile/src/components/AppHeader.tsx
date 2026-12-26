@@ -18,7 +18,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ includeTopInset = false, c
 
   return (
     <View style={[styles.container, includeTopInset && { paddingTop: Math.max(insets.top, 8) }]}>
-      <Image source={require('../../assets/icon.png')} style={[styles.symbol, compact && styles.symbolCompact]} resizeMode="contain" accessibilityRole="image" accessibilityLabel="TrainWatch app icon" />
+      <Image source={require('../../assets/header-symbol.png')} style={[styles.symbol, compact && styles.symbolCompact]} resizeMode="contain" accessibilityRole="image" accessibilityLabel="TrainWatch app icon" />
       <Image source={require('../../assets/brand-wordmark.png')} style={[styles.wordmark, compact && styles.wordmarkCompact]} resizeMode="contain" accessibilityRole="image" accessibilityLabel="TrainWatch" />
     </View>
   );
@@ -26,14 +26,13 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ includeTopInset = false, c
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: spacing.xs,
   },
-  symbol: { width: 58, height: 58 },
-  symbolCompact: { width: 50, height: 50 },
-  wordmark: { width: 135, height: 27, marginLeft: -4 },
-  wordmarkCompact: { width: 120, height: 24, marginLeft: -4 },
+  symbol: { width: 44, height: 44 },
+  symbolCompact: { width: 38, height: 38 },
+  wordmark: { width: 135, height: 27, marginLeft: 3 },
+  wordmarkCompact: { width: 125, height: 25, marginLeft: 3 },
 });

@@ -19,8 +19,10 @@ let cachedStatus: NetworkStatus = {
 
 type NetworkListener = (status: NetworkStatus) => void;
 const listeners = new Set<NetworkListener>();
-let monitorInterval: ReturnType<typeof setInterval> | null = null;
+let networkSubscription: { remove(): void } | null = null;
+let appStateSubscription: { remove(): void } | null = null;
 let isMonitoring = false;
+let pendingCheck: Promise<NetworkStatus> | null = null;
 
 /**
  * Pings Google's captive portal / reachability endpoints (generate_204)
@@ -54,40 +56,47 @@ export async function pingInternetReachability(timeoutMs = PROBE_TIMEOUT_MS): Pr
 /**
  * Checks current network connectivity and internet reachability.
  */
-export async function checkNetworkStatus(): Promise<NetworkStatus> {
+function publishStatus(status: NetworkStatus): NetworkStatus {
+  const changed = cachedStatus.isConnected !== status.isConnected
+    || cachedStatus.isInternetReachable !== status.isInternetReachable;
+  cachedStatus = status;
+  if (changed) notifyListeners(status);
+  return status;
+}
+
+async function statusFromNative(state: Network.NetworkState): Promise<NetworkStatus> {
+  const isConnected = state.isConnected === true;
+  // Android reports validated internet connectivity here. Probe only when
+  // the OS cannot determine reachability, rather than on every screen refresh.
+  const isInternetReachable = !isConnected ? false
+    : typeof state.isInternetReachable === 'boolean'
+      ? state.isInternetReachable
+      : await pingInternetReachability();
+  return publishStatus({
+    isConnected,
+    isInternetReachable,
+    networkType: state.type ? String(state.type) : undefined,
+  });
+}
+
+async function readNetworkStatus(): Promise<NetworkStatus> {
   try {
     const state = await Network.getNetworkStateAsync();
-
-    if (!state.isConnected) {
-      cachedStatus = {
-        isConnected: false,
-        isInternetReachable: false,
-        networkType: state.type ? String(state.type) : undefined,
-      };
-      notifyListeners(cachedStatus);
-      return cachedStatus;
-    }
-
-    // Double-check real internet reachability via captive portal ping
-    const isReachable = await pingInternetReachability();
-
-    cachedStatus = {
-      isConnected: true,
-      isInternetReachable: isReachable,
-      networkType: state.type ? String(state.type) : undefined,
-    };
-    notifyListeners(cachedStatus);
-    return cachedStatus;
+    return await statusFromNative(state);
   } catch {
-    // If Network module throws, fallback to direct ping
+    // If the native module is unavailable, retain a direct reachability check.
     const isReachable = await pingInternetReachability();
-    cachedStatus = {
+    return publishStatus({
       isConnected: isReachable,
       isInternetReachable: isReachable,
-    };
-    notifyListeners(cachedStatus);
-    return cachedStatus;
+    });
   }
+}
+
+export function checkNetworkStatus(): Promise<NetworkStatus> {
+  if (pendingCheck) return pendingCheck;
+  pendingCheck = readNetworkStatus().finally(() => { pendingCheck = null; });
+  return pendingCheck;
 }
 
 /**
@@ -156,31 +165,25 @@ function startNetworkMonitoring(): void {
   if (isMonitoring) return;
   isMonitoring = true;
 
-  // Poll every 4.5 seconds when active
-  monitorInterval = setInterval(() => {
-    void checkNetworkStatus();
-  }, 4500);
+  networkSubscription = Network.addNetworkStateListener((state) => {
+    void statusFromNative(state);
+  });
+
+  void checkNetworkStatus();
 
   // Immediate check when app comes back to foreground (e.g. after toggling Wi-Fi in settings)
-  const appStateSub = AppState.addEventListener('change', (nextState: AppStateStatus) => {
+  appStateSubscription = AppState.addEventListener('change', (nextState: AppStateStatus) => {
     if (nextState === 'active') {
       void checkNetworkStatus();
     }
   });
 
-  // Store cleanup
-  (startNetworkMonitoring as any)._appStateSub = appStateSub;
 }
 
 function stopNetworkMonitoring(): void {
-  if (monitorInterval) {
-    clearInterval(monitorInterval);
-    monitorInterval = null;
-  }
-  const sub = (startNetworkMonitoring as any)._appStateSub;
-  if (sub && typeof sub.remove === 'function') {
-    sub.remove();
-    (startNetworkMonitoring as any)._appStateSub = null;
-  }
+  networkSubscription?.remove();
+  networkSubscription = null;
+  appStateSubscription?.remove();
+  appStateSubscription = null;
   isMonitoring = false;
 }

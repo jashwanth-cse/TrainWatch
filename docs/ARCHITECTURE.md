@@ -103,3 +103,24 @@ observation baseline. Its idempotency key includes the previous observation time
 so a retry deduplicates the same transition and a later qualifying transition can
 notify again. This refines the operation ordering listed in implementation plan
 section 8 while preserving its reliable-outbox requirement.
+
+## Booking opening monitoring
+
+`ArpService` shares one `arpGroups` document per train, route, date, and class
+query. The schedule gives the origin departure day. Monitoring starts at the
+8:00 AM IST estimate 60 days before that day, regardless of whether the train
+type is known to follow the standard rule. This is an estimate, not evidence
+that booking has opened. A preview first checks current availability and reports
+an already open journey when a recognizable status is returned.
+
+The existing five-minute Cloud Scheduler invokes the bounded dispatcher. A
+Firestore update-time precondition claims each due group. The limit of 20
+groups per tick and batches of five concurrent checks cap upstream traffic.
+Failed checks on the first monitoring
+day are retried after five minutes; later checks run at 8:00 AM IST daily.
+Monitoring ends once a booking status is observed or the origin journey day
+passes. Only an observed status creates an idempotent notification outbox item.
+Expected dates and provider failures never trigger an opening notification.
+The bounded scan prevents request spikes but also limits how quickly a large
+backlog can be checked; capacity must be reviewed before promising delivery
+near the opening time at much larger scale.

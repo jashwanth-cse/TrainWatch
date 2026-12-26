@@ -24,7 +24,11 @@ function loadModule(relativePath, extraGlobals = {}) {
       AppState: { addEventListener: () => ({ remove: () => {} }) },
     },
     'expo-network': {
-      getNetworkStateAsync: async () => ({ isConnected: true, isInternetReachable: true, type: 'WIFI' }),
+      getNetworkStateAsync: async () => extraGlobals.networkState || ({ isConnected: true, isInternetReachable: true, type: 'WIFI' }),
+      addNetworkStateListener: (listener) => {
+        extraGlobals.onNetworkListener?.(listener);
+        return { remove: () => extraGlobals.onNetworkRemove?.() };
+      },
     },
     'expo-intent-launcher': {
       ActivityAction: {
@@ -145,16 +149,38 @@ test('pingInternetReachability: returns false when network fetch throws or times
   assert.equal(isReachable, false);
 });
 
-test('checkNetworkStatus: sets isInternetReachable to false when captive portal probe fails', async () => {
+test('checkNetworkStatus: trusts native validation and probes only when reachability is unknown', async () => {
   const mockFetch = async () => {
     throw new Error('Connection refused');
   };
 
   const networkService = loadModule('../src/services/networkService.ts', {
     fetch: mockFetch,
+    networkState: { isConnected: true, isInternetReachable: null, type: 'WIFI' },
   });
 
   const status = await networkService.checkNetworkStatus();
   assert.equal(status.isConnected, true);
   assert.equal(status.isInternetReachable, false);
+});
+
+test('network listener uses native state changes without polling or duplicate callbacks', async () => {
+  let nativeListener;
+  let removed = false;
+  let probes = 0;
+  const updates = [];
+  const networkService = loadModule('../src/services/networkService.ts', {
+    fetch: async () => { probes++; throw new Error('unexpected probe'); },
+    onNetworkListener: (listener) => { nativeListener = listener; },
+    onNetworkRemove: () => { removed = true; },
+  });
+  const unsubscribe = networkService.addNetworkListener((state) => updates.push(state));
+  await networkService.checkNetworkStatus();
+  nativeListener({ isConnected: false, isInternetReachable: false, type: 'NONE' });
+  nativeListener({ isConnected: false, isInternetReachable: false, type: 'NONE' });
+  assert.equal(updates.length, 2);
+  assert.equal(updates.at(-1).isInternetReachable, false);
+  assert.equal(probes, 0);
+  unsubscribe();
+  assert.equal(removed, true);
 });

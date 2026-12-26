@@ -285,7 +285,7 @@ export const HomeScreen: React.FC<{ initialTab?: HomeTab }> = ({ initialTab = 't
           styles.mainLayout,
           {
             paddingTop: Math.max(insets.top, 10),
-            paddingBottom: Math.max(insets.bottom, 0),
+            paddingBottom: 0,
           },
         ]}
       >
@@ -463,7 +463,7 @@ export const HomeScreen: React.FC<{ initialTab?: HomeTab }> = ({ initialTab = 't
           </View></ScrollView>}
         </View>
 
-        {/* Docked bottom navigation: [Track Seat] [Multi Split] */}
+        {/* Docked bottom navigation stays outside the scrolling content. */}
         <View
           style={[
             styles.whatsappBottomNav,
@@ -532,7 +532,7 @@ export const HomeScreen: React.FC<{ initialTab?: HomeTab }> = ({ initialTab = 't
             onPress={() => selectTab('arp')}
           >
             <CalendarClock size={20} color={activeTab === 'arp' ? '#2563EB' : '#64748B'} strokeWidth={activeTab === 'arp' ? 2.5 : 2} />
-            <Text style={[styles.whatsappNavText, activeTab === 'arp' && styles.whatsappNavTextActive]}>Booking Alerts</Text>
+            <Text numberOfLines={1} adjustsFontSizeToFit style={[styles.whatsappNavText, activeTab === 'arp' && styles.whatsappNavTextActive]}>Booking Alerts</Text>
             {activeTab === 'arp' && <View style={styles.whatsappActiveIndicator} />}
           </TouchableOpacity>
         </View>
@@ -610,6 +610,7 @@ const styles = StyleSheet.create({
     height: 58,
     flexDirection: 'row',
     alignItems: 'center',
+    justifyContent: 'space-between',
   },
   topBarSpacer: { width: 44 },
   offlineBanner: {
