@@ -1,7 +1,7 @@
-What's new in TrainWatch 2.9.0
+What's new in TrainWatch 2.10.0
 
-- Search by train name or number and set an advance booking opening reminder for supported trains.
-- See the expected opening date before saving, and manage reminders in the app.
-- Get an alert near the expected opening. If status becomes visible later, receive an update.
+- Track seats, find Multi Split options and manage Booking Alerts from the bottom bar.
+- Swipe between tabs and use the smoother side menu.
+- Improved layout spacing and support for more Android phones.
 
 Booking and availability can change. Confirm current details and book on IRCTC.

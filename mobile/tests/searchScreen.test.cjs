@@ -85,3 +85,24 @@ for (const last of [{ quota: 'TQ' }, { quota: 'Tatkal' }, { quota: 'TQ', quotaCo
     assert.equal(home.pushed.params.quota, 'TQ'); home.unmount();
   });
 }
+
+test('home dock and horizontal swipes move through all three features', async () => {
+  const home = renderSearchScreen('HomeScreen'); await home.settle();
+  const tab = (label) => home.find((node) => node.props.accessibilityLabel === label);
+  const swipe = (dx) => {
+    home.find((node) => node.props.onPanResponderRelease).props.onPanResponderRelease({}, { dx });
+  };
+  assert.ok(tab('Track Seat tab'));
+  assert.ok(tab('Multi Split tab'));
+  assert.ok(tab('Booking alerts tab'));
+  swipe(-90); await home.settle();
+  assert.ok(home.find((node) => node.type === 'Text' && node.props.children.includes('Find seat options')));
+  swipe(-90); await home.settle();
+  assert.ok(home.find((node) => node.type === 'BookingOpeningScreen'));
+  assert.equal(home.find((node) => node.props.accessibilityLabel === 'Search trains'), undefined);
+  swipe(90); await home.settle();
+  assert.ok(home.find((node) => node.type === 'Text' && node.props.children.includes('Find seat options')));
+  tab('Track Seat tab').props.onPress(); await home.settle();
+  assert.ok(home.find((node) => node.type === 'Text' && node.props.children.includes('Track your seats')));
+  home.unmount();
+});

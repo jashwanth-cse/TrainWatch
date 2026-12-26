@@ -2,7 +2,13 @@
 
 Notable changes to the public Android app are summarized here. Download current and previous APKs from [GitHub Releases](https://github.com/jashwanth-cse/TrainWatch/releases).
 
-## v2.9.0 — pending release
+## v2.10.0 — pending release
+
+- Find Track Seat, Multi Split and Booking Alerts together in the bottom navigation; swipe between them.
+- Refined screen spacing and the side menu interaction.
+- Android APK now includes both 32-bit and 64-bit ARM support.
+
+## v2.9.0 — 2026-12-26
 
 - Add advance booking opening reminders for supported trains and classes.
 - Search trains by name or number, preview the expected opening, and manage saved reminders.
