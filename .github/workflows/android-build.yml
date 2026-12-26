@@ -8,6 +8,11 @@ on:
         required: false
         default: false
         type: boolean
+      publish_release:
+        description: 'Publish the APK as a GitHub Release (disable for an artifact-only test build)'
+        required: false
+        default: true
+        type: boolean
   push:
     branches:
       - build
@@ -223,7 +228,7 @@ jobs:
           retention-days: 14
 
       - name: Publish APK to GitHub Release
-        if: success()
+        if: success() && (github.event_name == 'push' || inputs.publish_release == true)
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.APP_VERSION }}
