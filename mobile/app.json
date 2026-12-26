@@ -3,7 +3,7 @@
     "name": "TrainWatch",
     "slug": "trainwatch",
     "scheme": "trainwatch",
-    "version": "2.8.0",
+    "version": "2.11.0",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
@@ -13,7 +13,7 @@
     },
     "android": {
       "package": "com.trainwatch.app",
-      "versionCode": 18,
+      "versionCode": 21,
       "googleServicesFile": "./google-services.json",
       "permissions": [
         "POST_NOTIFICATIONS",
@@ -23,9 +23,7 @@
       ],
       "adaptiveIcon": {
         "backgroundColor": "#FFFFFF",
-        "foregroundImage": "./assets/android-icon-foreground.png",
-        "backgroundImage": "./assets/android-icon-background.png",
-        "monochromeImage": "./assets/android-icon-monochrome.png"
+        "foregroundImage": "./assets/adaptive-icon-foreground.png"
       },
       "predictiveBackGestureEnabled": false
     },
@@ -40,9 +38,9 @@
       [
         "expo-splash-screen",
         {
-          "image": "./assets/splash-icon.png",
+          "image": "./assets/icon.png",
           "imageWidth": 200,
-          "backgroundColor": "#F8FAFC",
+          "backgroundColor": "#FFFFFF",
           "resizeMode": "contain"
         }
       ],
@@ -57,7 +55,7 @@
         "expo-build-properties",
         {
           "android": {
-            "buildArchs": ["arm64-v8a"],
+            "buildArchs": ["armeabi-v7a", "arm64-v8a"],
             "enableMinifyInReleaseBuilds": true,
             "extraProguardRules": "-keep class com.swmansion.reanimated.** { *; }\n-keep class com.facebook.react.turbomodule.** { *; }\n-keepattributes *Annotation*\n-keepclassmembers class * {\n  @com.facebook.react.bridge.ReactMethod *;\n  @com.facebook.react.bridge.ReactContextBaseJavaModule *;\n  @com.facebook.proguard.annotations.DoNotStrip *;\n}\n-keep class com.google.android.gms.auth.api.signin.** { *; }\n-keep class com.reactnativegooglesignin.** { *; }\n-keep class com.reactnativecommunity.asyncstorage.** { *; }\n-keep public class com.microsoft.clarity.** { *; }\n-dontwarn com.microsoft.clarity.**"
           }

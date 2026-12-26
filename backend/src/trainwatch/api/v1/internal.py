@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import logging
 from datetime import UTC, datetime
 from typing import Annotated, Any, cast
 
@@ -14,6 +15,7 @@ from trainwatch.services.notification_dispatcher import NotificationDispatcherSe
 from trainwatch.services.worker import DispatcherService, WorkerService
 
 router = APIRouter(prefix="/internal", tags=["internal"])
+_log = logging.getLogger(__name__)
 
 
 class ProcessJobPayload(BaseModel):
@@ -167,9 +169,16 @@ def get_notification_dispatcher_service(request: Request) -> NotificationDispatc
 )
 async def trigger_dispatcher(
     dispatcher: Annotated[DispatcherService, Depends(get_dispatcher_service)],
+    request: Request,
 ) -> Any:
     """Triggered by Cloud Scheduler to query due jobs and push tasks to queue."""
     dispatched = await dispatcher.dispatch_due_jobs(now=datetime.now(UTC))
+    arp = getattr(request.app.state, "arp_service", None)
+    if arp is not None:
+        try:
+            dispatched += await arp.dispatch_due(now=datetime.now(UTC))
+        except Exception as exc:
+            _log.error("ARP dispatcher failed: %s", type(exc).__name__)
     return DispatcherResponse(dispatched=dispatched)
 
 

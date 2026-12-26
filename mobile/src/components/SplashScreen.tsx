@@ -7,7 +7,7 @@ interface SplashScreenProps {
   onAnimationComplete: () => void;
 }
 
-/** A short signal sequence: a single T, three lights, then the full brand. */
+/** A short signal sequence: the app logo, three lights, then the full brand. */
 export const SplashScreen: React.FC<SplashScreenProps> = ({ readyToDismiss, onAnimationComplete }) => {
   const [entranceComplete, setEntranceComplete] = useState(false);
   const [containerOpacity] = useState(() => new Animated.Value(1));
@@ -52,7 +52,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ readyToDismiss, onAn
     <Animated.View style={[styles.container, { opacity: containerOpacity }]}>
       <StatusBar style="dark" />
       <View style={styles.brandArea}>
-        <Animated.Image source={require('../../assets/standalone-t.png')} resizeMode="contain" accessibilityLabel="TrainWatch T" style={[styles.letter, { opacity: letterOpacity, transform: [{ scale: letterScale }] }]} />
+        <Animated.Image source={require('../../assets/icon.png')} resizeMode="contain" accessibilityLabel="TrainWatch logo" style={[styles.letter, { opacity: letterOpacity, transform: [{ scale: letterScale }] }]} />
         <Animated.Image source={require('../../assets/brand-wordmark.png')} resizeMode="contain" accessibilityLabel="TrainWatch" style={[styles.wordmark, { opacity: wordmarkOpacity, transform: [{ translateY: wordmarkY }] }]} />
       </View>
       <View style={styles.lights} accessibilityLabel="TrainWatch signal lights">
@@ -66,7 +66,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({ readyToDismiss, onAn
 };
 
 const styles = StyleSheet.create({
-  container: { ...StyleSheet.absoluteFill, zIndex: 9999, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC', paddingHorizontal: 24 },
+  container: { ...StyleSheet.absoluteFill, zIndex: 9999, justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFFFFF', paddingHorizontal: 24 },
   brandArea: { width: '100%', maxWidth: 340, height: 145, alignItems: 'center', justifyContent: 'center' },
   letter: { position: 'absolute', width: 132, height: 132 },
   wordmark: { position: 'absolute', width: '100%', height: 142 },

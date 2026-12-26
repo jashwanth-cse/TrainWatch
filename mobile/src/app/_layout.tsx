@@ -33,6 +33,7 @@ const AppNavigator: React.FC = () => {
       <Stack.Screen name="home" />
       <Stack.Screen name="results" />
       <Stack.Screen name="alerts" />
+      <Stack.Screen name="arp" />
       <Stack.Screen name="smart-routes" />
       <Stack.Screen name="privacy" />
       <Stack.Screen name="data-use" />
@@ -117,6 +118,19 @@ const AppContent: React.FC = () => {
     [router]
   );
 
+  const openNotification = useCallback((response: Notifications.NotificationResponse | null | undefined) => {
+    const data = response?.notification?.request?.content?.data as Record<string, unknown> | undefined;
+    if (data?.type === 'arp_reminder' && data?.screen === '/arp') {
+      const id = String(response?.notification?.request?.identifier || 'arp');
+      if (handledNotificationIdsRef.current.has(id)) return;
+      handledNotificationIdsRef.current.add(id);
+      setShowSplash(false);
+      router.push('/arp');
+      return;
+    }
+    openAlertFromNotification(extractAlertNotificationTarget(response));
+  }, [openAlertFromNotification, router]);
+
   // In-app update state
   const currentVersion = Constants.expoConfig?.version || '1.0.0';
   const [updateRelease, setUpdateRelease] = useState<AppReleaseInfo | null>(null);
@@ -137,7 +151,7 @@ const AppContent: React.FC = () => {
       Notifications.getLastNotificationResponseAsync()
         .then((response) => {
           if (isMounted) {
-            openAlertFromNotification(extractAlertNotificationTarget(response));
+            openNotification(response);
           }
         })
         .catch(() => {});
@@ -146,7 +160,7 @@ const AppContent: React.FC = () => {
     const subscription =
       typeof Notifications?.addNotificationResponseReceivedListener === 'function'
         ? Notifications.addNotificationResponseReceivedListener((response) => {
-            openAlertFromNotification(extractAlertNotificationTarget(response));
+            openNotification(response);
           })
         : null;
 
@@ -154,7 +168,7 @@ const AppContent: React.FC = () => {
       isMounted = false;
       subscription?.remove?.();
     };
-  }, [openAlertFromNotification]);
+  }, [openNotification]);
 
   useEffect(() => {
     // Proactively verify internet reachability on startup via Google captive portal

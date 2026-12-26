@@ -42,6 +42,7 @@ class UserDataDeletionService:
         # Devices go first: the outbox dispatcher cannot send without an active token.
         await self._delete_collection(user_ref.collection("devices"))
         await self._delete_collection(user_ref.collection("reminders"))
+        await self._delete_collection(user_ref.collection("arpReminders"))
         outbox = self._client.collection("notificationOutbox").where(
             filter=FieldFilter("ownerId", "==", uid)  # type: ignore[no-untyped-call]
         )

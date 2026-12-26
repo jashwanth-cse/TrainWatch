@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useCallback } from 'react';
 import {
   View,
   Text,
@@ -7,6 +7,7 @@ import {
   Animated,
   Alert,
   PanResponder,
+  ScrollView,
 } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { StatusBar } from 'expo-status-bar';
@@ -40,7 +41,9 @@ import {
   ArrowRight,
   Route,
   Menu,
+  CalendarClock,
 } from 'lucide-react-native';
+import BookingOpeningScreen from './BookingOpeningScreen';
 import {
   addNetworkListener,
   openNetworkSettings,
@@ -48,7 +51,10 @@ import {
 
 const MULTILEG_CLASSES = ['All Classes', 'SL', '3A', '2A', '1A', '3E', 'CC', '2S'];
 
-export const HomeScreen: React.FC = () => {
+type HomeTab = 'track' | 'multileg' | 'arp';
+const TABS: HomeTab[] = ['track', 'multileg', 'arp'];
+
+export const HomeScreen: React.FC<{ initialTab?: HomeTab }> = ({ initialTab = 'track' } = {}) => {
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const [menuVisible, setMenuVisible] = useState(false);
@@ -73,9 +79,18 @@ export const HomeScreen: React.FC = () => {
   const [quota, setQuota] = useState<string>('General');
   const [quotaCode, setQuotaCode] = useState<string>('GN');
   const [isOnline, setIsOnline] = useState(true);
-  const [activeTab, setActiveTab] = useState<'track' | 'multileg'>('track');
+  const [activeTab, setActiveTab] = useState<HomeTab>(initialTab as HomeTab);
+  const [arpVisited, setArpVisited] = useState(initialTab === 'arp');
 
-  // Precise side-to-side swipe responder for switching between Track Seat and Multi Split
+  const selectTab = useCallback((tab: HomeTab) => {
+    setActiveTab(tab);
+    if (tab === 'arp') setArpVisited(true);
+    if (tab === 'multileg' && travelClass !== 'All Classes' && !MULTILEG_CLASSES.includes(travelClass)) {
+      setTravelClass('All Classes');
+    }
+  }, [travelClass]);
+
+  // Horizontal gestures move one tab at a time without intercepting vertical scrolling.
   const panResponder = useMemo(
     () =>
       PanResponder.create({
@@ -86,19 +101,12 @@ export const HomeScreen: React.FC = () => {
           );
         },
         onPanResponderRelease: (_, gestureState) => {
-          if (gestureState.dx < -40) {
-            // Swipe Left -> switch to Multi Split
-            setActiveTab('multileg');
-            if (travelClass !== 'All Classes' && !MULTILEG_CLASSES.includes(travelClass)) {
-              setTravelClass('All Classes');
-            }
-          } else if (gestureState.dx > 40) {
-            // Swipe Right -> switch to Track Seat
-            setActiveTab('track');
-          }
+          const current = TABS.indexOf(activeTab);
+          if (gestureState.dx < -40 && current < TABS.length - 1) selectTab(TABS[current + 1]);
+          if (gestureState.dx > 40 && current > 0) selectTab(TABS[current - 1]);
         },
       }),
-    [travelClass]
+    [activeTab, selectTab]
   );
 
   // Network reachability listener
@@ -300,20 +308,28 @@ export const HomeScreen: React.FC = () => {
 
             <View style={styles.captionContainer}>
               <Text style={styles.captionMain}>
-                {activeTab === 'multileg' ? 'Find seat options' : 'Track your seats'}
+                {activeTab === 'arp' ? 'Get notified when booking opens' : activeTab === 'multileg' ? 'Find seat options' : 'Track your seats'}
               </Text>
-              <View style={styles.onTheGoRow}>
+              {activeTab !== 'arp' && <View style={styles.onTheGoRow}>
                 <View style={styles.onTheGoBadge}>
                   <Text style={styles.onTheGoText}>
                     {activeTab === 'multileg' ? 'on one train' : 'on-the-go'}
                   </Text>
                 </View>
-              </View>
+              </View>}
             </View>
           </View>
 
           {/* Fixed Non-Scrolling Body smoothly smurged into the white lower half */}
-          <View style={styles.formSection}>
+          <View style={[styles.arpTabBody, activeTab !== 'arp' && styles.hiddenTab]}>
+            {arpVisited && <BookingOpeningScreen embedded />}
+          </View>
+          {activeTab !== 'arp' && <ScrollView
+            style={styles.formScroll}
+            contentContainerStyle={styles.formScrollContent}
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator={false}
+          ><View style={styles.formSection}>
             {/* FROM Section */}
             <TouchableOpacity
               accessibilityRole="button"
@@ -444,7 +460,7 @@ export const HomeScreen: React.FC = () => {
                 <ArrowRight size={22} color="#FFFFFF" strokeWidth={2.4} />
               </LinearGradient>
             </TouchableOpacity>
-          </View>
+          </View></ScrollView>}
         </View>
 
         {/* Docked bottom navigation: [Track Seat] [Multi Split] */}
@@ -457,12 +473,13 @@ export const HomeScreen: React.FC = () => {
           <TouchableOpacity
             accessibilityRole="tab"
             accessibilityLabel="Track Seat tab"
+            accessibilityState={{ selected: activeTab === 'track' }}
             activeOpacity={0.85}
             style={[
               styles.whatsappNavTab,
               activeTab === 'track' && styles.whatsappNavTabActive,
             ]}
-            onPress={() => setActiveTab('track')}
+            onPress={() => selectTab('track')}
           >
             <TrainFront
               size={20}
@@ -483,17 +500,13 @@ export const HomeScreen: React.FC = () => {
           <TouchableOpacity
             accessibilityRole="tab"
             accessibilityLabel="Multi Split tab"
+            accessibilityState={{ selected: activeTab === 'multileg' }}
             activeOpacity={0.85}
             style={[
               styles.whatsappNavTab,
               activeTab === 'multileg' && styles.whatsappNavTabActive,
             ]}
-            onPress={() => {
-              setActiveTab('multileg');
-              if (travelClass !== 'All Classes' && !MULTILEG_CLASSES.includes(travelClass)) {
-                setTravelClass('All Classes');
-              }
-            }}
+            onPress={() => selectTab('multileg')}
           >
             <Route
               size={20}
@@ -509,6 +522,18 @@ export const HomeScreen: React.FC = () => {
               Multi Split
             </Text>
             {activeTab === 'multileg' && <View style={styles.whatsappActiveIndicator} />}
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="tab"
+            accessibilityLabel="Booking alerts tab"
+            accessibilityState={{ selected: activeTab === 'arp' }}
+            activeOpacity={0.85}
+            style={styles.whatsappNavTab}
+            onPress={() => selectTab('arp')}
+          >
+            <CalendarClock size={20} color={activeTab === 'arp' ? '#2563EB' : '#64748B'} strokeWidth={activeTab === 'arp' ? 2.5 : 2} />
+            <Text style={[styles.whatsappNavText, activeTab === 'arp' && styles.whatsappNavTextActive]}>Booking Alerts</Text>
+            {activeTab === 'arp' && <View style={styles.whatsappActiveIndicator} />}
           </TouchableOpacity>
         </View>
       </View>
@@ -561,6 +586,10 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingHorizontal: 20,
   },
+  formScroll: { flex: 1 },
+  arpTabBody: { flex: 1 },
+  hiddenTab: { display: 'none' },
+  formScrollContent: { flexGrow: 1, justifyContent: 'center', paddingBottom: 20 },
   menuBtn: {
     width: 44,
     height: 44,
@@ -573,7 +602,8 @@ const styles = StyleSheet.create({
   },
   topSection: {
     alignItems: 'center',
-    marginBottom: 10,
+    marginTop: 12,
+    marginBottom: 8,
   },
   topBar: {
     width: '100%',
@@ -615,6 +645,7 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     letterSpacing: -0.6,
     textAlign: 'center',
+    maxWidth: 310,
     textShadowColor: 'rgba(0, 0, 0, 0.15)',
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 4,

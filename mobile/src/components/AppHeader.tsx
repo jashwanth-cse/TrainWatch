@@ -18,7 +18,7 @@ export const AppHeader: React.FC<AppHeaderProps> = ({ includeTopInset = false, c
 
   return (
     <View style={[styles.container, includeTopInset && { paddingTop: Math.max(insets.top, 8) }]}>
-      <Image source={require('../../assets/android-icon-foreground.png')} style={[styles.symbol, compact && styles.symbolCompact]} resizeMode="contain" accessibilityRole="image" accessibilityLabel="TrainWatch app icon" />
+      <Image source={require('../../assets/icon.png')} style={[styles.symbol, compact && styles.symbolCompact]} resizeMode="contain" accessibilityRole="image" accessibilityLabel="TrainWatch app icon" />
       <Image source={require('../../assets/brand-wordmark.png')} style={[styles.wordmark, compact && styles.wordmarkCompact]} resizeMode="contain" accessibilityRole="image" accessibilityLabel="TrainWatch" />
     </View>
   );

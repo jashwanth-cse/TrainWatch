@@ -1,6 +1,6 @@
 # TrainWatch Privacy Policy
 
-**Effective date:** 2 December 2026
+**Effective date:** 25 December 2026
 
 **Operator:** Jashwanth J, India
 
@@ -12,6 +12,7 @@ TrainWatch is a free Android app for finding Indian rail journey options and mon
 
 - **Journey searches:** Origin, destination, travel date, class, quota, and selected train are sent to TrainWatch's service and train-data providers to return schedules, availability, fares, and route suggestions.
 - **Seat alerts:** When you create an alert, the service stores the train and journey details, alert threshold and status, and an anonymous Firebase user identifier. The app also registers a device identifier and Firebase Cloud Messaging push token so an alert can reach your phone.
+- **Booking opening reminders:** A train name or number typed into the new search is forwarded by TrainWatch's backend to eTrain for suggestions; the query is not sent with your Firebase user ID or push token. If you save a reminder, TrainWatch stores the selected train, stations, date, class, expected opening time, status and anonymous account ID. The reminder uses the same registered push device to send opening alerts.
 - **App activity:** Microsoft Clarity is integrated to understand screen usage and app interactions. The app sends screen names, selected event names, an anonymous app identifier, and app-version/platform information. Depending on the Clarity SDK's operation, session recordings and technical device or network data may also be processed. Do not enter payment information or personal identifiers into app feedback.
 - **Service operation:** Google/Firebase and hosting infrastructure may process technical request and diagnostic data needed to authenticate requests, prevent abuse, deliver notifications, and operate the service.
 
@@ -23,11 +24,11 @@ The data above is used to answer journey searches, produce route suggestions, ke
 
 ## Services involved
 
-TrainWatch uses Google Firebase Authentication, App Check, Cloud Messaging, and Firestore; Google Cloud hosting; Microsoft Clarity; and independent train-data providers needed to answer a search. Station lookup uses ixigo data. Train search and seat availability use ConfirmTkt data. The TrainWatch schedule CDN serves stops and timings obtained by the transport service from redBus; ConfirmTkt is not the schedule source. Their processing may occur under their own privacy terms and in locations outside India. TrainWatch does not intentionally send your alert's push token to train-data providers. Mention of these providers does not imply affiliation or endorsement.
+TrainWatch uses Google Firebase Authentication, App Check, Cloud Messaging, and Firestore; Google Cloud hosting; Microsoft Clarity; and independent train-data providers needed to answer a search. Station lookup uses ixigo data. Train search and seat availability use ConfirmTkt data. The TrainWatch schedule CDN serves stops and timings obtained by the transport service from redBus; ConfirmTkt is not the schedule source. Train-name suggestions for booking opening reminders use eTrain. Their processing may occur under their own privacy terms and in locations outside India. TrainWatch does not intentionally send your alert's push token to train-data providers. Mention of these providers does not imply affiliation or endorsement.
 
 ## Retention and your choices
 
-You can remove a seat alert in the app. TrainWatch 2.7.0 and later also lets you delete the current anonymous account and associated TrainWatch alerts and device registrations from the home screen menu. See the [data deletion page](https://trainwatch.jashh.me/delete-data/) or contact [26jashwanth@gmail.com](mailto:26jashwanth@gmail.com) if you no longer have access. Contact us before clearing app data if possible so the old session can be identified. Some diagnostic and provider records may remain for operational or legal reasons.
+You can remove a seat alert or booking opening reminder in the app. TrainWatch 2.7.0 and later also lets you delete the current anonymous account and associated TrainWatch alerts and device registrations from the home screen menu. Account deletion also removes any saved booking opening reminders. See the [data deletion page](https://trainwatch.jashh.me/delete-data/) or contact [26jashwanth@gmail.com](mailto:26jashwanth@gmail.com) if you no longer have access. Contact us before clearing app data if possible so the old session can be identified. Some diagnostic and provider records may remain for operational or legal reasons.
 
 A precise retention schedule for each backend and analytics record has **not yet been confirmed**. The operator must confirm and publish one before relying on this policy as a complete final notice. Requests will be handled in accordance with applicable law.
 
