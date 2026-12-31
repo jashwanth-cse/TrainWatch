@@ -265,6 +265,9 @@ async def test_arp_flow_create_dispatch_notify_and_delete() -> None:
     )
     assert await service.dispatch_due(now=opening) == 1
     assert outbox.save_notification.await_count == 1
+    message = outbox.save_notification.await_args.args[0]
+    assert message.title == "Bookings opened for Pothigai Express on 01 Mar 2027."
+    assert message.body.startswith("Current availability: AVAILABLE 12 (SL).")
     assert db.data[f"arpGroups/{created['id']}"]["status"] == "done"
     assert (await service.list_for_user("user-a"))[0]["status"] == "completed"
     assert await service.delete("user-a", created["id"])
@@ -330,6 +333,8 @@ async def test_nonstandard_train_checks_current_status_and_retries_at_morning() 
     assert (await service.preview(query, now=_now()))["verification"] == "already_open"
     await service._check_group(group, db.data[group.path], db.data[group.path]["nextCheckAt"])
     assert outbox.save_notification.await_count == 1
+    message = outbox.save_notification.await_args.args[0]
+    assert message.body.startswith("Current availability: REGRET (SL).")
 
 
 @pytest.mark.anyio
