@@ -125,7 +125,6 @@ export const SmartRoutesScreen: React.FC = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [resultData, setResultData] = useState<SmartRoutesResultData | null>(null);
-  const [isFromCache, setIsFromCache] = useState(false);
   const [remainingSec, setRemainingSec] = useState<number>(0);
   const [toastNotice, setToastNotice] = useState<string | null>(null);
   const [expandedOptionIds, setExpandedOptionIds] = useState<Record<string, boolean>>({});
@@ -182,7 +181,6 @@ export const SmartRoutesScreen: React.FC = () => {
         });
 
         setResultData(res.data);
-        setIsFromCache(res.isFromCache);
         setRemainingSec(res.remainingSeconds);
         analyticsService.trackEvent(
           'smart_split_loaded',
@@ -844,7 +842,7 @@ export const SmartRoutesScreen: React.FC = () => {
           <View style={styles.cacheNoticeFooter}>
             <Clock size={12} color="#64748B" style={{ marginRight: 5 }} />
             <Text style={styles.cacheNoticeText}>
-              {isFromCache ? 'Serving cached results • ' : ''}Results cached for 5 minutes to prevent IRCTC server overload.
+              Results are cached for 5 minutes.
             </Text>
           </View>
         </ScrollView>

@@ -2,6 +2,11 @@
 
 Notable changes to the public Android app are summarized here. Download current and previous APKs from [GitHub Releases](https://github.com/jashwanth-cse/TrainWatch/releases).
 
+## v3.0.1 — pending release
+
+- Booking opening notifications show the train name, journey date and observed availability or booking status for the selected class.
+- Shorten the Smart Split cache notice to “Results are cached for 5 minutes.”
+
 ## v3.0.0 — pending release
 
 - Show the train, route and last checked availability in seat alert notifications, with the check time so delayed alerts are clear.

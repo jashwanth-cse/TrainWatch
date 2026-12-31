@@ -397,15 +397,18 @@ class ArpService:
         observation = await self._provider.fetch(query)
         observed = observation.snapshot and observation.snapshot.status in _BOOKING_VISIBLE
         if observed:
+            train_name = str(data.get("trainName") or query.train_number).strip()
+            travel_date = query.journey_date.strftime("%d %b %Y")
+            availability = observation.snapshot.raw_availability
             await self._notify(
                 active,
                 group_id,
                 "observed",
                 now,
                 query,
-                "Train booking status observed",
-                f"{observation.snapshot.raw_availability} was observed for train "
-                f"{query.train_number}. Verify current status on IRCTC before booking.",
+                f"Bookings opened for {train_name} on {travel_date}.",
+                f"Current availability: {availability} ({query.travel_class}). "
+                "Check the latest status before booking.",
             )
         done = bool(observed) or now >= stop_at
         if done:

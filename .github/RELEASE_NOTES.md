@@ -1,6 +1,6 @@
-What's new in TrainWatch 3.0.0
+What's new in TrainWatch 3.0.1
 
-- Seat alerts show the train, route and last checked seat availability directly in the notification.
-- Reduced background network activity for a smoother experience on slower phones.
+- Booking opening alerts now show the train, journey date and observed availability.
+- Clarified the Smart Split results cache message.
 
 Booking and availability can change. Confirm current details and book on IRCTC.
