@@ -406,9 +406,9 @@ class ArpService:
                 "observed",
                 now,
                 query,
-                f"Bookings opened for {train_name} on {travel_date}.",
-                f"Current availability: {availability} ({query.travel_class}). "
-                "Check the latest status before booking.",
+                f"Booking opened • {query.train_number}",
+                f"{query.travel_class}: {availability} • {travel_date}\n"
+                f"{train_name}. Check the latest status before booking.",
             )
         done = bool(observed) or now >= stop_at
         if done:
